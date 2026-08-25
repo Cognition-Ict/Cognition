@@ -4,11 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cognition - School & Coaching Management System</title>
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/ZKNLqchz/logo-2000x2000-transparent.png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* Keep every account/profile image round; the founder portrait stays rectangular. */
         .profile-photo { border-radius: 9999px !important; aspect-ratio: 1 / 1; object-fit: cover; }
+
+        /* Desktop sidebar stays in place under the header while the page scrolls. */
+        @media (min-width: 768px) {
+            #appSidebar {
+                position: sticky;
+                top: 76px;
+                align-self: flex-start;
+                height: calc(100vh - 76px);
+                min-height: 0;
+                flex-shrink: 0;
+                overflow: hidden;
+            }
+        }
 
         /* Phone layout: navigation overlays the page instead of squeezing its content. */
         @media (max-width: 767px) {
@@ -23,7 +37,7 @@
 
             #appSidebar {
                 position: fixed;
-                top: 5.25rem;
+                top: 76px;
                 bottom: 0;
                 left: 0;
                 width: min(16rem, 82vw);
@@ -1172,8 +1186,8 @@
 
             if (!role) { alert("Please select a login option."); return; }
 
-            document.getElementById('appSidebar').classList.remove('hidden');
-            document.getElementById('floatingToggleBar').classList.add('hidden');
+            document.getElementById('appSidebar').classList.add('hidden');
+            document.getElementById('floatingToggleBar').classList.remove('hidden');
             document.getElementById('headerSettingsBtn').classList.remove('hidden');
 
             if (role === 'student') {
