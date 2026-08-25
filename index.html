@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cognition - School & Coaching Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Keep every account/profile image round; the founder portrait stays rectangular. */
+        .profile-photo { border-radius: 9999px !important; aspect-ratio: 1 / 1; object-fit: cover; }
+
+        /* Phone layout: navigation overlays the page instead of squeezing its content. */
+        @media (max-width: 767px) {
+            body { overflow-x: hidden; }
+
+            header { padding: 0.85rem 1rem; gap: 0.75rem; }
+            header > button:first-child { min-width: 0; gap: 0.65rem; }
+            #headerLogo { width: 2.75rem; height: 2.75rem; flex: 0 0 auto; }
+            header h1 { font-size: 1.25rem; line-height: 1.1; }
+            header p { font-size: 0.58rem; line-height: 1.25; letter-spacing: 0.08em; }
+            #headerSettingsBtn { flex: 0 0 auto; padding: 0.7rem 0.85rem; font-size: 0.72rem; }
+
+            #appSidebar {
+                position: fixed;
+                top: 5.25rem;
+                bottom: 0;
+                left: 0;
+                width: min(16rem, 82vw);
+                min-height: 0;
+                z-index: 50;
+                overflow-y: auto;
+            }
+
+            #floatingToggleBar { position: fixed; top: 7.5rem; left: 1rem; z-index: 30; }
+            main { width: 100%; min-width: 0; padding: 1rem; margin: 1rem auto 2rem; }
+
+            #portal-home { gap: 1.25rem; }
+            #portal-home > div { padding: 1.25rem; }
+            #portal-home > div:first-child { gap: 1.5rem; }
+            #homeTitleDisplay { font-size: 2rem; line-height: 1.1; }
+            #homeDescDisplay { font-size: 0.95rem; }
+            #homeFounderPhoto { width: min(100%, 17rem); height: auto; aspect-ratio: 2 / 3; }
+
+            #teacherDirectoryList > div,
+            #teacherStudentDirectoryList > div { align-items: flex-start; gap: 0.75rem; }
+            #teacherDirectoryList > div > div:first-child,
+            #teacherStudentDirectoryList > div > div:first-child { min-width: 0; }
+            #teacherDirectoryList > div > div:last-child { flex-wrap: wrap; justify-content: flex-start; gap: 0.5rem; }
+
+            .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+        }
+
+        @media (max-width: 420px) {
+            header h1 { font-size: 1.05rem; }
+            header p { display: none; }
+            #headerSettingsBtn { padding: 0.65rem 0.7rem; }
+            main { padding: 0.85rem; }
+            #portal-home > div { padding: 1rem; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans min-h-screen text-slate-800 flex flex-col">
+
+    <!-- GLOBAL LOGIN GATE MODAL / OVERLAY -->
+    <div id="globalLoginModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 relative space-y-6 border border-slate-200">
+            <div class="text-center">
+                <img id="loginModalLogo" src="https://i.postimg.cc/ZKNLqchz/logo-2000x2000-transparent.png" alt="Cognition Logo" class="cognition-logo-img w-16 h-16 rounded-full object-cover border-2 border-indigo-400 bg-white shadow-md mx-auto mb-3">
+                <h2 class="text-2xl font-black text-slate-900">Welcome to Cognition</h2>
+                <p class="text-xs text-slate-500 mt-1">Please sign in to access your portal</p>
+            </div>
+            
+            <form onsubmit="handleGlobalLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block font-bold text-xs text-slate-700 mb-1">User Name / Full Name</label>
+                    <input type="text" id="loginUsernameInput" placeholder="Enter your name" required class="border border-slate-300 p-3 rounded-xl w-full text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-xs text-slate-700 mb-1">Login Option</label>
+                    <select id="loginRoleSelect" onchange="updateLoginFieldPlaceholder()" required class="border border-slate-300 p-3 rounded-xl w-full text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="" disabled selected>Select Option</option>
+                        <option value="student">Student</option>
+                        <option value="teacher">Teacher</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-xs text-slate-700 mb-1" id="loginIdLabel">ID Number</label>
+                    <input type="text" id="loginIdPasswordInput" placeholder="Give ID Number or Password" required class="border border-slate-300 p-3 rounded-xl w-full text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl w-full transition text-sm shadow-md">Login to Portal</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Brand Bar -->
+    <header class="bg-slate-900 text-white shadow-lg border-b-4 border-indigo-600 sticky top-0 z-40 py-3.5 px-6 flex justify-between items-center">
+        <button onclick="switchPortal('home')" class="flex items-center space-x-3 text-left focus:outline-none group">
+            <img id="headerLogo" src="https://i.postimg.cc/ZKNLqchz/logo-2000x2000-transparent.png" alt="Cognition Logo" class="cognition-logo-img w-11 h-11 rounded-full object-cover border-2 border-indigo-400 bg-white shadow group-hover:scale-105 transition">
+            <div>
+                <h1 class="text-xl font-black tracking-wide text-indigo-400 uppercase">Cognition</h1>
+                <p class="text-[10px] text-slate-300 tracking-widest uppercase font-bold">A Place Where Minds Grow, Values Shine.</p>
+            </div>
+        </button>
+        <button onclick="openSettingsModal()" id="headerSettingsBtn" class="bg-indigo-800 hover:bg-indigo-700 text-white text-xs px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1.5 hidden">⚙️ Settings</button>
+    </header>
+
+    <!-- Floating Home Toggle Button Bar -->
+    <div id="floatingToggleBar" class="absolute top-24 left-4 z-20 hidden">
+        <button onclick="toggleSidebarMenu()" class="bg-white hover:bg-slate-100 p-2.5 rounded-xl shadow border border-slate-200 text-slate-800 flex items-center justify-center transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Main Layout with Vertical Sidebar & Content Area -->
+    <div class="flex flex-grow relative">
+        <!-- Vertical Sidebar Navigation -->
+        <aside id="appSidebar" class="w-64 bg-slate-900 text-slate-300 p-6 flex flex-col justify-between hidden shadow-xl min-h-[calc(100vh-76px)] transition-all z-30">
+            <div class="space-y-3">
+                <button onclick="toggleSidebarMenu()" class="bg-white text-slate-900 p-2.5 rounded-xl shadow mb-4 flex items-center justify-center w-full font-bold hover:bg-slate-100 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                </button>
+                <button onclick="switchPortal('home')" id="nav-home" class="w-full text-left px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm transition shadow">Home Page</button>
+                <button onclick="switchPortal('student')" id="nav-student" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition hidden">Student Profile</button>
+                <button onclick="switchPortal('teacher')" id="nav-teacher" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition hidden">Teacher Profile</button>
+                <button onclick="switchPortal('teacherStudentView')" id="nav-teacherStudentView" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition hidden">Student Directory</button>
+                <button onclick="switchPortal('teacherDirectoryView')" id="nav-teacherDirectoryView" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition hidden">Teacher Directory</button>
+                <button onclick="switchPortal('admin')" id="nav-admin" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition hidden">Admin Panel</button>
+            </div>
+            <div>
+                <button onclick="logoutUser()" class="w-full bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl text-xs font-bold transition shadow text-center">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Portals -->
+        <main class="flex-grow p-6 max-w-4xl mx-auto my-6">
+
+        <!-- ================= WELCOME LANDING VIEW ================= -->
+            <div id="portal-welcome" class="portal-view space-y-6 text-center py-12">
+                <div class="bg-white p-12 rounded-3xl shadow-xl border border-slate-200 max-w-2xl mx-auto space-y-4">
+                    <img src="https://i.postimg.cc/ZKNLqchz/logo-2000x2000-transparent.png" alt="Cognition Logo" class="cognition-logo-img w-24 h-24 rounded-full object-cover border-4 border-indigo-500 shadow-md mx-auto">
+                    <h2 class="text-4xl font-black text-slate-900 tracking-tight">Welcome to Cognition</h2>
+                    <p class="text-slate-600 text-sm max-w-md mx-auto">A Place Where Minds Grow, Values Shine. Please sign in using your portal credentials to manage your school and coaching activities.</p>
+                </div>
+            </div>
+            
+            <!-- ================= COGNITION HOME PAGE ================= -->
+            <div id="portal-home" class="portal-view hidden space-y-8">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <div class="md:col-span-2 space-y-4">
+                        <h2 class="text-3xl font-black text-slate-900" id="homeTitleDisplay">About Cognition</h2>
+                        <p class="text-base text-slate-600 leading-relaxed" id="homeDescDisplay">Cognition is a premier educational institution and coaching management system dedicated to building strong academic foundations, critical thinking, and moral values. We strive to create an environment where minds grow and true values shine.</p>
+                        <div class="pt-4">
+                            <span class="text-sm font-bold bg-indigo-50 text-indigo-700 px-4 py-2 rounded-lg border border-indigo-100">Founder: <span id="homeFounderDisplay">Samiul Sami</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center flex flex-col items-center justify-center mt-4 md:mt-0">
+                        <img id="homeFounderPhoto" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400" alt="Founder" class="w-[240px] h-[352px] rounded-2xl object-cover border-4 border-indigo-500 shadow-lg mx-auto transition-transform hover:scale-[1.02]">
+                        <div class="text-sm font-bold text-slate-500 mt-3">Founder & Director</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                    <div class="flex items-center justify-between border-b pb-4">
+                        <div>
+                            <h3 class="text-lg font-black text-slate-900">📌 Notice Board</h3>
+                            <p class="text-xs text-slate-500">Important announcements, routines, and circulars.</p>
+                        </div>
+                        <div id="noticeBoardActionBtnContainer"></div>
+                    </div>
+                    <div id="noticeBoardContainer" class="space-y-4"></div>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-black text-slate-900">🏆 Top 3 Best Students (Overall Ranks 1 - 3)</h3>
+                        <span class="text-xs bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full">Hall of Fame</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="topThreeStudentsContainer"></div>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <h3 class="text-lg font-black text-slate-900">👨‍🏫 Our Expert Teachers</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="homeTeachersRosterContainer"></div>
+                </div>
+            </div>
+
+            <!-- ================= STUDENT PORTAL ================= -->
+            <div id="portal-student" class="portal-view hidden space-y-6">
+                <div id="studentProfileContainer" class="space-y-6">
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-indigo-300">Personal Information</h3>
+                            <img id="profilePhoto" src="" alt="Photo" class="profile-photo w-20 h-20 rounded-full border-2 border-indigo-400 object-cover bg-white shadow-md">
+                        </div>
+                        <div class="p-6">
+                            <table class="w-full border-collapse border border-slate-200 text-sm mb-6">
+                                <tbody>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r w-1/3 text-slate-600">Full Name</td><td class="p-3 text-slate-900 font-bold" id="p-fullName"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Father's Name</td><td class="p-3 text-slate-800" id="p-fathersName"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Mother's Name</td><td class="p-3 text-slate-800" id="p-mothersName"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Roll Number</td><td class="p-3 text-slate-800" id="p-rollNumber"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">ID Number</td><td class="p-3 text-indigo-600 font-black" id="p-idNumber"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Class & Gender</td><td class="p-3 text-slate-800" id="p-class"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Subject</td><td class="p-3 text-slate-800" id="p-subject"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">School Name</td><td class="p-3 text-slate-800" id="p-schoolName"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Personal Phone Number</td><td class="p-3 text-slate-800" id="p-personalNumber"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Parents Phone Number</td><td class="p-3 text-slate-800" id="p-parentsNumber"></td></tr>
+                                    <tr><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Current Address</td><td class="p-3 text-slate-800" id="p-currentAddress"></td></tr>
+                                </tbody>
+                            </table>
+
+                            <div class="space-y-3 mb-6">
+                                <h4 class="font-bold text-sm uppercase tracking-wider text-slate-900 border-b pb-2">📅 Class Routine (<span id="studentRoutineClassName"></span>)</h4>
+                                <div class="overflow-x-auto border border-slate-300 rounded-xl bg-white shadow-sm">
+                                    <table class="w-full border-collapse text-xs text-center" id="studentRoutineTable"></table>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl overflow-hidden border border-slate-200 h-48 w-full">
+                                <iframe id="p-mapFrame" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" src=""></iframe>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-center text-indigo-300">Exam Status</h3>
+                        </div>
+                        <div class="p-6">
+                            <table class="w-full border-collapse border border-slate-200 text-sm text-center">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b font-bold"><th colspan="2" class="p-3 border-r text-slate-700">Exam Name: Terminal Evaluation</th></tr>
+                                    <tr class="bg-slate-50 border-b text-slate-600"><th class="p-3 border-r w-1/2">Subject Name</th><th class="p-3">Mark</th></tr>
+                                </thead>
+                                <tbody id="examTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-indigo-300">Attendance Status</h3>
+                            <div class="flex gap-2 text-xs">
+                                <select id="studentViewMonth" onchange="updateStudentViewCalendar()" class="bg-slate-800 text-white border border-slate-700 rounded p-1"></select>
+                                <select id="studentViewYear" onchange="updateStudentViewCalendar()" class="bg-slate-800 text-white border border-slate-700 rounded p-1"></select>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="text-center font-bold text-slate-800 mb-3" id="studentCalendarTitle">August 2026</div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse border border-slate-200 text-center text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-100 font-semibold border-b text-slate-600">
+                                            <th class="p-2.5 border-r">Sat</th><th class="p-2.5 border-r">Sun</th><th class="p-2.5 border-r">Mon</th><th class="p-2.5 border-r">Tue</th><th class="p-2.5 border-r">Wed</th><th class="p-2.5 border-r">Thu</th><th class="p-2.5">Fri</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="studentCalendarBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+                                <div class="space-y-1.5 text-slate-600">
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-emerald-500 inline-block rounded"></span><span>Present</span></div>
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-blue-600 inline-block rounded"></span><span>Absent</span></div>
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-red-600 inline-block rounded"></span><span>Day Off</span></div>
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-white border inline-block rounded"></span><span>No data</span></div>
+                                </div>
+                                <div id="studentPieChart" class="w-28 h-28 rounded-full border-4 border-slate-800 shadow-inner mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-indigo-300">Payment Section</h3>
+                            <select id="studentViewPaymentYear" onchange="updateStudentViewPayments()" class="bg-slate-800 text-white border border-slate-700 rounded p-1 text-xs"></select>
+                        </div>
+                        <div class="p-6">
+                            <table class="w-full border-collapse border border-slate-200 text-sm text-center mb-4">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b font-bold"><th colspan="2" class="p-3 border-r text-slate-700" id="studentPaymentTableYearTitle">Year 2026</th></tr>
+                                    <tr class="bg-slate-50 border-b text-slate-600"><th class="p-3 border-r w-1/2">Month</th><th class="p-3">Status</th></tr>
+                                </thead>
+                                <tbody id="paymentTableBody"></tbody>
+                            </table>
+                            <table class="w-full border-collapse border border-slate-200 font-bold text-sm">
+                                <tr>
+                                    <td class="p-3.5 bg-slate-50 border-r w-1/2 text-center text-slate-700">You Have to Pay</td>
+                                    <td class="p-3.5 text-center text-red-600 text-base" id="p-dueAmount">0/= Taka</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TEACHER PORTAL ================= -->
+            <div id="portal-teacher" class="portal-view hidden space-y-6">
+                <div id="teacherProfileContainer" class="space-y-6">
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-indigo-300">Personal Information</h3>
+                            <img id="t-profilePhoto" src="" alt="Photo" class="profile-photo w-20 h-20 rounded-full border-2 border-indigo-400 object-cover bg-white shadow-md">
+                        </div>
+                        <div class="p-6">
+                            <table class="w-full border-collapse border border-slate-200 text-sm mb-4">
+                                <tbody>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r w-1/3 text-slate-600">Full Name</td><td class="p-3 text-slate-900 font-bold" id="tp-fullName"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Teacher ID Number</td><td class="p-3 text-indigo-600 font-black" id="tp-teacherId"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Tuition Subjects</td><td class="p-3 text-slate-800" id="tp-subjects"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Tuition Classes</td><td class="p-3 text-slate-800" id="tp-classes"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Educated By College</td><td class="p-3 text-slate-800" id="tp-college"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Educated By University</td><td class="p-3 text-slate-800" id="tp-university"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Personal Phone Number</td><td class="p-3 text-slate-800" id="tp-personalPhone"></td></tr>
+                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Emergency Phone Number</td><td class="p-3 text-slate-800" id="tp-emergencyPhone"></td></tr>
+                                    <tr><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Current Address</td><td class="p-3 text-slate-800" id="tp-address"></td></tr>
+                                </tbody>
+                            </table>
+                            <div class="rounded-xl overflow-hidden border border-slate-200 h-48 w-full">
+                                <iframe id="tp-mapFrame" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" src=""></iframe>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-indigo-300">Attendance Status</h3>
+                            <div class="flex gap-2 text-xs">
+                                <select id="teacherViewMonth" onchange="updateTeacherViewCalendar()" class="bg-slate-800 text-white border border-slate-700 rounded p-1"></select>
+                                <select id="teacherViewYear" onchange="updateTeacherViewCalendar()" class="bg-slate-800 text-white border border-slate-700 rounded p-1"></select>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="text-center font-bold text-slate-800 mb-3" id="teacherCalendarTitle">August 2026</div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse border border-slate-200 text-center text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-100 font-semibold border-b text-slate-600">
+                                            <th class="p-2.5 border-r">Sat</th><th class="p-2.5 border-r">Sun</th><th class="p-2.5 border-r">Mon</th><th class="p-2.5 border-r">Tue</th><th class="p-2.5 border-r">Wed</th><th class="p-2.5 border-r">Thu</th><th class="p-2.5">Fri</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="teacherCalendarBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+                                <div class="space-y-1.5 text-slate-600">
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-emerald-500 inline-block rounded"></span><span>Present</span></div>
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-blue-600 inline-block rounded"></span><span>Absent</span></div>
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-red-600 inline-block rounded"></span><span>Day Off</span></div>
+                                    <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 bg-white border inline-block rounded"></span><span>No data</span></div>
+                                </div>
+                                <div id="teacherPieChart" class="w-28 h-28 rounded-full border-4 border-slate-800 shadow-inner mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200">
+                        <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                            <h3 class="font-bold text-base uppercase tracking-wider text-indigo-300">Payment Section</h3>
+                            <select id="teacherViewPaymentYear" onchange="updateTeacherViewPayments()" class="bg-slate-800 text-white border border-slate-700 rounded p-1 text-xs"></select>
+                        </div>
+                        <div class="p-6">
+                            <table class="w-full border-collapse border border-slate-200 text-sm text-center mb-4">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b font-bold"><th colspan="2" class="p-3 border-r text-slate-700" id="teacherPaymentTableYearTitle">Year 2026</th></tr>
+                                    <tr class="bg-slate-50 border-b text-slate-600"><th class="p-3 border-r w-1/2">Month</th><th class="p-3">Status</th></tr>
+                                </thead>
+                                <tbody id="tPaymentTableBody"></tbody>
+                            </table>
+                            <table class="w-full border-collapse border border-slate-200 font-bold text-sm">
+                                <tr>
+                                    <td class="p-3.5 bg-slate-50 border-r w-1/2 text-center text-slate-700">You Have to Receive</td>
+                                    <td class="p-3.5 text-center text-indigo-600 text-base" id="tp-salaryReceive">0/= Taka</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200 p-6 space-y-4">
+                        <div class="border-b pb-3 flex justify-between items-center">
+                            <div>
+                                <h3 class="font-black text-slate-900 text-base">📊 Financial & Expense Ledger</h3>
+                                <p class="text-xs text-slate-500">Expenses & purchases overview.</p>
+                            </div>
+                            <div id="teacherMonthlySpendBadge" class="text-xs font-bold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-100"></div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse border border-slate-300 text-xs text-left" id="teacherFinancialLedgerTable">
+                                <thead>
+                                    <tr class="bg-slate-100 font-bold text-slate-700 border-b">
+                                        <th class="p-2.5 border-r w-12 text-center">#</th>
+                                        <th class="p-2.5 border-r">Item Name</th>
+                                        <th class="p-2.5 border-r">Purpose</th>
+                                        <th class="p-2.5 border-r text-center">Qty</th>
+                                        <th class="p-2.5 border-r">Cost (Taka)</th>
+                                        <th class="p-2.5">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherFinancialLedgerBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="text-right">
+                            <button onclick="toggleTeacherFullLedger()" id="teacherLedgerToggleBtn" class="text-xs text-indigo-600 font-bold hover:underline">Show Full History</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= STUDENT DIRECTORY VIEW ================= -->
+            <div id="portal-teacherStudentView" class="portal-view hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <h3 class="font-black text-slate-900 text-lg">Student Directory</h3>
+                    <p class="text-xs text-slate-500">Search by ID or Name, or scroll to find student records.</p>
+                    <input type="text" id="teacherSearchStudentInput" placeholder="Search student by Name or ID..." oninput="renderTeacherStudentDirectory()" class="border p-3 rounded-xl text-sm w-full bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="space-y-3 max-h-[60vh] overflow-y-auto" id="teacherStudentDirectoryList"></div>
+                </div>
+            </div>
+
+            <!-- ================= TEACHER DIRECTORY VIEW ================= -->
+            <div id="portal-teacherDirectoryView" class="portal-view hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <h3 class="font-black text-slate-900 text-lg">Teacher Directory</h3>
+                    <p class="text-xs text-slate-500">Search by ID or Name, or scroll to find teacher records.</p>
+                    <input type="text" id="adminSearchTeacherInput" placeholder="Search teacher by Name or ID..." oninput="renderTeacherDirectoryView()" class="border p-3 rounded-xl text-sm w-full bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="space-y-3 max-h-[60vh] overflow-y-auto" id="teacherDirectoryList"></div>
+                </div>
+            </div>
+
+            <!-- ================= ADMIN PANEL ================= -->
+            <div id="portal-admin" class="portal-view hidden space-y-6">
+                <div id="adminDashboardContent" class="space-y-6">
+                    <div class="bg-indigo-900 text-white p-4 rounded-2xl flex justify-between items-center shadow">
+                        <div>
+                            <h3 class="font-bold text-sm" id="adminLoggedInTitle">Cognition Control Center</h3>
+                            <p class="text-xs text-indigo-200">Administration Dashboard</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="openSettingsModal()" class="bg-indigo-800 hover:bg-indigo-700 text-white text-xs px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1.5">⚙️ Settings</button>
+                        </div>
+                    </div>
+
+                    <!-- Admin Navigation Sections -->
+                    <div class="flex flex-wrap gap-2 border-b pb-3">
+                        <button onclick="switchAdminSection('sec-homepage-edit')" id="btn-sec-homepage-edit" class="px-3.5 py-2 font-bold bg-indigo-600 text-white rounded-xl text-xs shadow">1. Edit Home Page</button>
+                        <button onclick="switchAdminSection('sec-student-info')" id="btn-sec-student-info" class="px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300">2. Student Information</button>
+                        <button onclick="switchAdminSection('sec-teacher-info')" id="btn-sec-teacher-info" class="px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300">3. Teacher Information</button>
+                        <button onclick="switchAdminSection('sec-student-acad')" id="btn-sec-student-acad" class="px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300">4. Attendance, Marks & Fee</button>
+                        <button onclick="switchAdminSection('sec-teacher-fin')" id="btn-sec-teacher-fin" class="px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300">5. Salary & Attendance</button>
+                        <button onclick="switchAdminSection('sec-class-routine')" id="btn-sec-class-routine" class="px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300">6. Class Routines</button>
+                        <button onclick="switchAdminSection('sec-excel-databases')" id="btn-sec-excel-databases" class="px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300">7. Database & Ledgers</button>
+                    </div>
+
+                    <!-- SECTION 0: Edit Home Page Content -->
+                    <div id="sec-homepage-edit" class="admin-section space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <h3 class="font-black text-slate-900 text-base">Customize Home Page Details</h3>
+                            <div class="space-y-3 text-sm">
+                                <div>
+                                    <label class="block font-bold text-xs text-slate-700 mb-1">About Title</label>
+                                    <input type="text" id="admHomeTitle" class="border p-2.5 rounded-xl w-full">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-xs text-slate-700 mb-1">About Description / Work</label>
+                                    <textarea id="admHomeDesc" rows="4" class="border p-2.5 rounded-xl w-full text-xs"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-xs text-slate-700 mb-1">Founder Name</label>
+                                    <input type="text" id="admHomeFounder" class="border p-2.5 rounded-xl w-full">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-xs text-slate-700 mb-1">Founder Photo URL</label>
+                                    <input type="url" id="admHomeFounderPhoto" class="border p-2.5 rounded-xl w-full">
+                                </div>
+                                <button onclick="saveHomePageSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl text-sm shadow w-full">Save Home Page Content</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 1: Student Information -->
+                    <div id="sec-student-info" class="admin-section hidden space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <h3 id="studentFormTitle" class="font-black text-slate-900 mb-4 text-base">Add New Student Profile</h3>
+                            <form onsubmit="adminSaveStudent(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                <input type="hidden" id="adm-editIndex" value="">
+                                <input type="text" id="adm-fullName" placeholder="Full Name" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-fathersName" placeholder="Father's Name" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-mothersName" placeholder="Mother's Name" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-rollNumber" placeholder="Roll Number" required class="border p-2.5 rounded-xl">
+                                <select id="adm-gender" required class="border p-2.5 rounded-xl bg-white"><option value="Boy">Boy</option><option value="Girl">Girl</option></select>
+                                <select id="adm-classNum" required class="border p-2.5 rounded-xl bg-white">
+                                    <option value="" disabled selected>Select Class (1 - 10)</option>
+                                    <option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option><option value="4">Class 4</option><option value="5">Class 5</option>
+                                    <option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option>
+                                </select>
+                                <input type="text" id="adm-subject" placeholder="Subject (e.g. Science)" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-schoolName" placeholder="School Name" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-personalNumber" placeholder="Personal Phone" class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-parentsNumber" placeholder="Parents Phone" required class="border p-2.5 rounded-xl">
+                                <input type="number" id="adm-monthlyFee" placeholder="Monthly Fee (Taka)" required class="border p-2.5 rounded-xl">
+                                <input type="url" id="adm-photo" placeholder="Student Photo URL" class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-currentAddress" placeholder="Current Address (e.g., Savar, Dhaka)" required class="border p-2.5 rounded-xl md:col-span-2">
+                                <div class="md:col-span-2 flex gap-2 pt-2">
+                                    <button type="submit" id="studentSubmitBtn" class="bg-indigo-600 text-white font-bold py-2.5 px-6 rounded-xl hover:bg-indigo-700 flex-grow text-sm shadow">Save Student Record</button>
+                                    <button type="button" onclick="resetStudentForm()" class="bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl hover:bg-slate-300 text-sm">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-black text-slate-900 text-base">Student Directory</h3>
+                                <input type="text" id="adminStudentSearch" placeholder="Search student..." oninput="renderAdminData()" class="border p-2 rounded-xl text-xs w-48">
+                            </div>
+                            <div class="space-y-2" id="adminStudentListContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: Teacher Information -->
+                    <div id="sec-teacher-info" class="admin-section hidden space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <h3 id="teacherFormTitle" class="font-black text-slate-900 text-base">Add Teacher Profile</h3>
+                            <form onsubmit="adminSaveTeacher(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                <input type="hidden" id="adm-tIndex" value="">
+                                <input type="text" id="adm-tName" placeholder="Full Name" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-tSubjects" placeholder="Tuition Subjects (comma separated)" required class="border p-2.5 rounded-xl">
+                                
+                                <div class="md:col-span-2 border p-3 rounded-xl bg-slate-50 space-y-2">
+                                    <label class="block font-bold text-xs text-slate-700">Tuition Classes (Select 'None' or pick multiple)</label>
+                                    <div class="flex flex-wrap gap-3 text-xs" id="teacherClassCheckboxes">
+                                        <label class="flex items-center gap-1.5 font-bold cursor-pointer"><input type="checkbox" value="None" onchange="handleTeacherClassSelection('None')" class="t-class-cb rounded text-indigo-600"> None</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 1" onchange="handleTeacherClassSelection('Class 1')" class="t-class-cb rounded text-indigo-600"> Class 1</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 2" onchange="handleTeacherClassSelection('Class 2')" class="t-class-cb rounded text-indigo-600"> Class 2</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 3" onchange="handleTeacherClassSelection('Class 3')" class="t-class-cb rounded text-indigo-600"> Class 3</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 4" onchange="handleTeacherClassSelection('Class 4')" class="t-class-cb rounded text-indigo-600"> Class 4</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 5" onchange="handleTeacherClassSelection('Class 5')" class="t-class-cb rounded text-indigo-600"> Class 5</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 6" onchange="handleTeacherClassSelection('Class 6')" class="t-class-cb rounded text-indigo-600"> Class 6</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 7" onchange="handleTeacherClassSelection('Class 7')" class="t-class-cb rounded text-indigo-600"> Class 7</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 8" onchange="handleTeacherClassSelection('Class 8')" class="t-class-cb rounded text-indigo-600"> Class 8</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 9" onchange="handleTeacherClassSelection('Class 9')" class="t-class-cb rounded text-indigo-600"> Class 9</label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Class 10" onchange="handleTeacherClassSelection('Class 10')" class="t-class-cb rounded text-indigo-600"> Class 10</label>
+                                    </div>
+                                    <input type="hidden" id="adm-tClasses" value="">
+                                </div>
+
+                                <input type="text" id="adm-tCollege" placeholder="Educated By College" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-tUniversity" placeholder="Educated By University" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-tPersonalPhone" placeholder="Personal Phone Number" required class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-tEmergencyPhone" placeholder="Emergency Phone Number" required class="border p-2.5 rounded-xl">
+                                <input type="url" id="adm-tPhoto" placeholder="Teacher Photo URL" class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-tAddress" placeholder="Current Address" required class="border p-2.5 rounded-xl">
+                                <div class="md:col-span-2 flex gap-2 pt-2">
+                                    <button type="submit" id="teacherSubmitBtn" class="bg-indigo-600 text-white font-bold py-2.5 px-6 rounded-xl hover:bg-indigo-700 flex-grow text-sm shadow">Save Teacher Record</button>
+                                    <button type="button" onclick="resetTeacherForm()" class="bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl hover:bg-slate-300 text-sm">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-black text-slate-900 text-base">Teacher Directory</h3>
+                                <input type="text" id="adminTeacherSearch" placeholder="Search teacher..." oninput="renderAdminData()" class="border p-2 rounded-xl text-xs w-48">
+                            </div>
+                            <div class="space-y-2" id="adminTeacherListContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: Student Attendance, Marks & Fee -->
+                    <div id="sec-student-acad" class="admin-section hidden space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <h3 class="font-black text-slate-900 text-base mb-1">Student Attendance, Marks & Fees Management</h3>
+                            <p class="text-xs text-slate-500 mb-4">Select a student below to manage their complete academic marks, every monthly fee status, and daily attendance.</p>
+                            <div class="mb-4">
+                                <input type="text" id="adminStudentAcadSearch" placeholder="Search student by name or ID..." oninput="renderAdminData()" class="border p-2.5 rounded-xl text-sm w-full bg-slate-50">
+                            </div>
+                            <div class="space-y-2 max-h-64 overflow-y-auto mb-4" id="adminStudentAcadListPreview"></div>
+                            
+                            <div id="activeStudentEditPanel" class="hidden border-t pt-4 space-y-6"></div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 4: Teacher Salary & Attendance -->
+                    <div id="sec-teacher-fin" class="admin-section hidden space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <h3 class="font-black text-slate-900 text-base mb-1">Teacher Salary & Attendance Management</h3>
+                            <p class="text-xs text-slate-500 mb-4">Select a teacher below to manage their salary, payment clearance for every month, and daily attendance.</p>
+                            <div class="mb-4">
+                                <input type="text" id="adminTeacherFinSearch" placeholder="Search teacher by name or ID..." oninput="renderAdminData()" class="border p-2.5 rounded-xl text-sm w-full bg-slate-50">
+                            </div>
+                            <div class="space-y-2 max-h-64 overflow-y-auto mb-4" id="adminTeacherFinListPreview"></div>
+
+                            <div id="activeTeacherEditPanel" class="hidden border-t pt-4 space-y-6"></div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 5: Class Routines Manager -->
+                    <div id="sec-class-routine" class="admin-section hidden space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <div class="flex flex-wrap justify-between items-center border-b pb-3 gap-2">
+                                <div>
+                                    <h3 class="font-black text-slate-900 text-base">📅 Class Routines Editor</h3>
+                                    <p class="text-xs text-slate-500">Select a class to customize its weekly routine schedule.</p>
+                                </div>
+                                <select id="adminRoutineClassSelector" onchange="renderAdminRoutineEditor()" class="border p-2 rounded-xl text-xs font-bold bg-slate-50 text-indigo-700">
+                                    <option value="1">Class 1 Routine</option>
+                                    <option value="2">Class 2 Routine</option>
+                                    <option value="3">Class 3 Routine</option>
+                                    <option value="4">Class 4 Routine</option>
+                                    <option value="5">Class 5 Routine</option>
+                                    <option value="6">Class 6 Routine</option>
+                                    <option value="7">Class 7 Routine</option>
+                                    <option value="8">Class 8 Routine</option>
+                                    <option value="9">Class 9 Routine</option>
+                                    <option value="10">Class 10 Routine</option>
+                                </select>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button onclick="routineAddColumn()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl text-xs">＋ Add Time Column</button>
+                                <button onclick="routineAddRow()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl text-xs">＋ Add Day Row</button>
+                                <button onclick="saveRoutineChanges()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs ml-auto shadow">💾 Save Routine</button>
+                            </div>
+
+                            <div id="adminRoutineEditorContainer" class="space-y-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 6: Database & Excel-like Ledgers -->
+                    <div id="sec-excel-databases" class="admin-section hidden space-y-6">
+                        <div id="ariqAccountsDatabaseContainer" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <div class="border-b pb-3 flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-black text-slate-900 text-base">🔑 Master Accounts Directory (Ariq Akib Exclusive)</h3>
+                                    <p class="text-xs text-slate-500">All Teacher, Student, and Admin account credentials and login frequencies.</p>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse border border-slate-300 text-xs text-left">
+                                    <thead>
+                                        <tr class="bg-slate-100 font-bold text-slate-700 border-b">
+                                            <th class="p-2.5 border-r w-12 text-center">#</th>
+                                            <th class="p-2.5 border-r">Account Name</th>
+                                            <th class="p-2.5 border-r">Role / Identity</th>
+                                            <th class="p-2.5 border-r">ID / Username</th>
+                                            <th class="p-2.5 border-r">Password / Credential</th>
+                                            <th class="p-2.5 text-center border-r">Total Logins</th>
+                                            <th class="p-2.5 w-16 text-center">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ariqMasterAccountsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <div class="flex flex-wrap justify-between items-center border-b pb-3 gap-2">
+                                <div>
+                                    <h3 class="font-black text-slate-900 text-base">📊 Financial & Expense Ledger</h3>
+                                    <p class="text-xs text-slate-500">Expenses, item purchases, quantities, costs, and dates.</p>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <div id="adminMonthlySpendBadge" class="text-xs font-bold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-100"></div>
+                                    <div id="ariqLedgerActionContainer"></div>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse border border-slate-300 text-xs text-left" id="ariqFinancialLedgerTable">
+                                    <thead>
+                                        <tr class="bg-slate-100 font-bold text-slate-700 border-b">
+                                            <th class="p-2.5 border-r w-12 text-center">#</th>
+                                            <th class="p-2.5 border-r">Item / Asset Name</th>
+                                            <th class="p-2.5 border-r">Purpose / Description</th>
+                                            <th class="p-2.5 border-r text-center">Quantity</th>
+                                            <th class="p-2.5 border-r">Purchase Cost (Taka)</th>
+                                            <th class="p-2.5 border-r">Date</th>
+                                            <th class="p-2.5 w-16 text-center" id="ariqLedgerActionHeader">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ariqFinancialLedgerBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="text-right">
+                                <button onclick="toggleAdminFullLedger()" id="adminLedgerToggleBtn" class="text-xs text-indigo-600 font-bold hover:underline">Show Full History</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <div class="border-b pb-3 flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-black text-slate-900 text-base">📋 Universal Login & Activity Audit Database</h3>
+                                    <p class="text-xs text-slate-500">Records login events across all users with live timestamps.</p>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse border border-slate-300 text-xs text-left">
+                                    <thead>
+                                        <tr class="bg-slate-100 font-bold text-slate-700 border-b">
+                                            <th class="p-2.5 border-r w-12 text-center">#</th>
+                                            <th class="p-2.5 border-r">User Name</th>
+                                            <th class="p-2.5 border-r">Role / Identity</th>
+                                            <th class="p-2.5 border-r">Login Timestamp</th>
+                                            <th class="p-2.5 border-r">Action Performed</th>
+                                            <th class="p-2.5 w-16 text-center" id="auditActionHeader">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminAuditLogBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="text-right">
+                                <button onclick="toggleAdminFullAudit()" id="adminAuditToggleBtn" class="text-xs text-indigo-600 font-bold hover:underline">Show Full History</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Notice Modal -->
+    <div id="noticeModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative space-y-4 max-h-[85vh] overflow-y-auto">
+            <button onclick="closeNoticeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 font-bold">&times;</button>
+            <h3 id="noticeModalTitle" class="text-lg font-black text-slate-900">Add New Notice</h3>
+            <form onsubmit="saveNoticeItem(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="noticeEditId" value="">
+                <div>
+                    <label class="block font-bold text-xs text-slate-700 mb-1">Notice Title</label>
+                    <input type="text" id="noticeTitleInput" required class="border p-2.5 rounded-xl w-full text-xs">
+                </div>
+                <div>
+                    <label class="block font-bold text-xs text-slate-700 mb-1">Notice Type</label>
+                    <select id="noticeTypeSelect" onchange="toggleNoticeTypeFields()" class="border p-2.5 rounded-xl w-full text-xs bg-white">
+                        <option value="written">Written Notice</option>
+                        <option value="media">Document / Picture (View in Page)</option>
+                    </select>
+                </div>
+                <div id="noticeWrittenFieldContainer">
+                    <label class="block font-bold text-xs text-slate-700 mb-1">Notice Content</label>
+                    <textarea id="noticeContentInput" rows="4" class="border p-2.5 rounded-xl w-full text-xs"></textarea>
+                </div>
+                <div id="noticeMediaFieldContainer" class="hidden">
+                    <label class="block font-bold text-xs text-slate-700 mb-1">Image or Document URL</label>
+                    <input type="url" id="noticeMediaUrlInput" placeholder="https://..." class="border p-2.5 rounded-xl w-full text-xs">
+                </div>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl text-sm shadow w-full">Save Notice</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative space-y-6 max-h-[85vh] overflow-y-auto">
+            <button onclick="closeSettingsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 font-bold">&times;</button>
+            <h3 class="text-lg font-black text-slate-900">Control Center Settings</h3>
+            
+            <div class="space-y-2 border-b pb-4">
+                <label class="block font-bold text-xs text-slate-700">Change Website Logo (Image URL)</label>
+                <div class="flex gap-2">
+                    <input type="url" id="websiteLogoUrlInput" placeholder="Paste direct image URL (e.g. from Postimages)" class="border p-2 rounded-xl text-xs flex-grow bg-slate-50">
+                    <button onclick="updateWebsiteLogoFromUrl()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4 py-2 rounded-xl font-bold">Update Logo</button>
+                </div>
+            </div>
+
+            <div class="space-y-2 border-b pb-4">
+                <label class="block font-bold text-xs text-slate-700">ID Code Prefix (e.g., 26)</label>
+                <div class="flex gap-2">
+                    <input type="text" id="idPrefixInput" value="26" class="border p-2 rounded-xl text-xs w-24 text-center font-bold">
+                    <button onclick="saveIdPrefix()" class="bg-slate-900 text-white text-xs px-4 py-2 rounded-xl font-bold hover:bg-indigo-600">Update Prefix</button>
+                </div>
+            </div>
+
+            <div class="space-y-3 border-b pb-4">
+                <label class="block font-bold text-xs text-slate-700">Add Admin from Teacher</label>
+                <form onsubmit="settingsAddAdminFromTeacher(event)" class="space-y-2 bg-slate-50 p-3 rounded-xl border">
+                    <div>
+                        <label class="block font-bold text-[11px] text-slate-600 mb-1">Select Teacher</label>
+                        <select id="selectTeacherForAdmin" required class="border p-2 rounded-lg text-xs w-full bg-white font-medium">
+                            <option value="" disabled selected>-- Choose a Teacher --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[11px] text-slate-600 mb-1">Admin Password</label>
+                        <input type="password" id="stAdminPwd" placeholder="Enter secure password" required class="border p-2 rounded-lg text-xs w-full bg-white">
+                    </div>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg w-full shadow">Save & Grant Admin Privilege</button>
+                </form>
+            </div>
+
+            <div class="space-y-3 border-b pb-4">
+                <label class="block font-bold text-xs text-slate-700">Manage Admin Accounts (<span id="adminCountLabel">0</span> Active)</label>
+                <div class="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100 space-y-2">
+                    <div class="text-xs font-bold text-indigo-900">Update My Admin Profile Photo</div>
+                    <div class="flex gap-2">
+                        <input type="url" id="newAdminProfilePhoto" placeholder="Paste image URL here" class="border p-2 rounded-lg text-xs flex-grow bg-white">
+                        <button onclick="updateAdminProfilePhoto()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2 rounded-lg">Update Photo</button>
+                    </div>
+                </div>
+                <div id="adminAccountsList" class="space-y-2 max-h-40 overflow-y-auto mt-2"></div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block font-bold text-xs text-slate-700">Change Current Admin Password</label>
+                <div class="flex gap-2">
+                    <input type="text" id="newAdminPassword" placeholder="New Password" class="border p-2 rounded-xl text-xs flex-grow">
+                    <button onclick="updateCurrentAdminPassword()" class="bg-slate-900 text-white text-xs px-4 py-2 rounded-xl font-bold hover:bg-indigo-600">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        const monthsList = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const yearsList = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+
+        let idPrefix = localStorage.getItem('cognition_id_prefix') || "26";
+        let adminsList = JSON.parse(localStorage.getItem('cognition_admins_v6')) || [
+            { username: "ariq akib", name: "Ariq Akib", password: "02468", photo: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" }
+        ];
+        let adminAuditLogs = JSON.parse(localStorage.getItem('cognition_admin_audit_logs')) || [];
+        let ariqFinancialLedger = JSON.parse(localStorage.getItem('cognition_ariq_financial_ledger')) || [
+            { id: 1, itemName: "High-Speed Webcam (UNIQ BD)", purpose: "YouTube Streaming & Content Creation", quantity: "1", cost: "2500", date: "2026-08-15" },
+            { id: 2, itemName: "Whiteboard Markers & Dusters", purpose: "Coaching Classrooms", quantity: "10", cost: "650", date: "2026-08-18" },
+            { id: 3, itemName: "Software Domain Renewal", purpose: "Online Portal Infrastructure", quantity: "1", cost: "1200", date: "2026-08-01" }
+        ];
+
+        let classRoutines = JSON.parse(localStorage.getItem('cognition_class_routines_v1')) || {};
+        for (let c = 1; c <= 10; c++) {
+            if (!classRoutines[c]) {
+                classRoutines[c] = {
+                    headers: ["Time", "10:00\n10:40", "10:40\n11:20", "11:20\n12:00", "12:00\n12:40", "12:40\n01:20", "01:20\n02:00", "02:00\n02:40"],
+                    rows: [
+                        ["Saturday", "Math", "English", "Science", "Bangla", "ICT", "BGS", "Religion"],
+                        ["Sunday", "English", "Math", "Bangla", "Science", "BGS", "ICT", "Arts"],
+                        ["Monday", "Science", "Bangla", "Math", "English", "Religion", "ICT", "Sports"],
+                        ["Tuesday", "Bangla", "Science", "English", "Math", "ICT", "BGS", "Library"],
+                        ["Wednesday", "Math", "ICT", "Science", "English", "Bangla", "Religion", "BGS"],
+                        ["Thursday", "English", "Bangla", "Math", "Science", "BGS", "ICT", "Music"]
+                    ]
+                };
+            }
+        }
+
+        let showFullAdminLedger = false;
+        let showFullAdminAudit = false;
+        let showFullTeacherLedger = false;
+
+        let homePageContent = JSON.parse(localStorage.getItem('cognition_homepage_v6')) || {
+            title: "About Cognition",
+            description: "Cognition is a premier educational institution and coaching management system dedicated to building strong academic foundations, critical thinking, and moral values.",
+            founder: "Ariq Akib",
+            founderPhoto: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=250"
+        };
+        // Replace the previous sample founder so every default profile view identifies Ariq Akib.
+        if (homePageContent.founder === "Samiul Sami") {
+            homePageContent.founder = "Ariq Akib";
+            localStorage.setItem('cognition_homepage_v6', JSON.stringify(homePageContent));
+        }
+
+        let noticesList = JSON.parse(localStorage.getItem('cognition_notices_v7')) || [
+            { id: 1, title: "Terminal Exam Schedule Announced", type: "written", content: "The upcoming terminal evaluations will commence starting the first week of September. Please clear all dues beforehand.", mediaUrl: "" },
+            { id: 2, title: "Notice is for Special Exam", type: "media", content: "", mediaUrl: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=600" }
+        ];
+
+        let currentLoggedInUser = null;
+        let selectedStudentAcadId = null;
+        let selectedTeacherFinId = null;
+        let activeStudentProfile = null;
+        let activeTeacherProfile = null;
+        let verifiedCalendarDate = null;
+        const cognitionMainLogoUrl = 'https://i.postimg.cc/ZKNLqchz/logo-2000x2000-transparent.png';
+        const forceCognitionMainLogoMigration = localStorage.getItem('cognition_logo_url_v2') !== 'done';
+
+        let students = JSON.parse(localStorage.getItem('cognition_students_v6')) || [
+            {
+                id: 1, fullName: "Tanvir Ahmed", fathersName: "Abdul Karim", mothersName: "Ayesha Begum",
+                rollNumber: "101", idNumber: "ST26849201", gender: "Boy", classNum: "10", subject: "Science",
+                schoolName: "Savar Model High School", personalNumber: "+880 1522-334455", parentsNumber: "+880 1711-223344",
+                currentAddress: "Savar, Dhaka", monthlyFee: 500, photo: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150",
+                marks: { "Bangla 1st": "85", "Bangla 2nd": "80", "English 1st": "88", "English 2nd": "82", "Mathematics": "95", "Science": "90", "B.G.S.": "88", "I.C.T.": "92" },
+                payments: { "2026": { "January": "Cleared", "February": "Cleared", "March": "Cleared", "April": "Cleared", "May": "Cleared", "June": "Cleared", "July": "Cleared", "August": "Not Cleared", "September": "No Data", "October": "No Data", "November": "No Data", "December": "No Data" } },
+                attendance: {}
+            }
+        ];
+
+        let teachers = JSON.parse(localStorage.getItem('cognition_teachers_v6')) || [
+            {
+                id: 1, name: "Ariq Akib", teacherId: "TR269412", subjects: "Mathematics, Programming, Science",
+                classes: "Class 1, 2, 3, 4, 5, 6, 7, 8, 9, 10", college: "Ideal School & College",
+                university: "Bangladesh University of Engineering and Technology", personalPhone: "+880 1700000000",
+                emergencyPhone: "+880 1800000000", address: "Savar, Dhaka", salary: "30000",
+                photo: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+                payments: { "2026": { "January": "Cleared", "February": "Cleared", "March": "Cleared", "April": "Cleared", "May": "Cleared", "June": "Cleared", "July": "Cleared", "August": "Not Cleared", "September": "No Data", "October": "No Data", "November": "No Data", "December": "No Data" } },
+                attendance: {}
+            }
+        ];
+
+        const cognitionStorageKeys = [
+            'cognition_id_prefix', 'cognition_admins_v6', 'cognition_admin_audit_logs',
+            'cognition_ariq_financial_ledger', 'cognition_class_routines_v1',
+            'cognition_homepage_v6', 'cognition_notices_v7', 'cognition_students_v6',
+            'cognition_teachers_v6', 'cognition_custom_logo'
+        ];
+        let cloudSyncReady = false;
+        let cloudSyncApplying = false;
+        const originalLocalStorageSetItem = Storage.prototype.setItem;
+
+        Storage.prototype.setItem = function(key, value) {
+            originalLocalStorageSetItem.call(this, key, value);
+            if (this === localStorage && cloudSyncReady && !cloudSyncApplying &&
+                cognitionStorageKeys.includes(key) && window.queueCognitionCloudSync) {
+                window.queueCognitionCloudSync();
+            }
+        };
+
+        function getCognitionCloudData() {
+            return {
+                idPrefix, adminsList, adminAuditLogs, ariqFinancialLedger, classRoutines,
+                homePageContent, noticesList, students, teachers,
+                customLogo: localStorage.getItem('cognition_custom_logo') || ''
+            };
+        }
+
+        function refreshCognitionViews() {
+            const savedLogo = localStorage.getItem('cognition_custom_logo');
+            if (savedLogo) document.querySelectorAll('.cognition-logo-img').forEach(img => img.src = savedLogo);
+            const prefixInput = document.getElementById('idPrefixInput');
+            if (prefixInput) prefixInput.value = idPrefix;
+            renderAdminData();
+            renderTeacherStudentDirectory();
+            renderTeacherDirectoryView();
+            renderAdminAccountsSettings();
+            loadHomePageData();
+            renderAriqFinancialLedger();
+            renderTeacherFinancialLedger();
+            renderAdminAuditLogs();
+            renderAriqMasterAccounts();
+            renderAdminRoutineEditor();
+        }
+
+        window.getCognitionCloudData = getCognitionCloudData;
+        window.applyCognitionCloudData = function(data) {
+            if (!data || typeof data !== 'object') return;
+            cloudSyncApplying = true;
+            if (typeof data.idPrefix === 'string') idPrefix = data.idPrefix;
+            if (Array.isArray(data.adminsList)) adminsList = data.adminsList;
+            if (Array.isArray(data.adminAuditLogs)) adminAuditLogs = data.adminAuditLogs;
+            if (Array.isArray(data.ariqFinancialLedger)) ariqFinancialLedger = data.ariqFinancialLedger;
+            
+            if (data.classRoutines && typeof data.classRoutines === 'object') {
+                classRoutines = {};
+                for (let k in data.classRoutines) {
+                    const r = data.classRoutines[k];
+                    classRoutines[k] = {
+                        headers: r.headers || [],
+                        rows: Array.isArray(r.rows) ? r.rows.map(row => Array.isArray(row) ? row : Object.values(row)) : []
+                    };
+                }
+            }
+
+            if (data.homePageContent && typeof data.homePageContent === 'object') homePageContent = data.homePageContent;
+            if (Array.isArray(data.noticesList)) noticesList = data.noticesList;
+            if (Array.isArray(data.students)) students = data.students;
+            if (Array.isArray(data.teachers)) teachers = data.teachers;
+            const cloudLogo = forceCognitionMainLogoMigration ? cognitionMainLogoUrl : data.customLogo;
+            if (typeof cloudLogo === 'string') localStorage.setItem('cognition_custom_logo', cloudLogo);
+
+            localStorage.setItem('cognition_id_prefix', idPrefix);
+            localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+            localStorage.setItem('cognition_admin_audit_logs', JSON.stringify(adminAuditLogs));
+            localStorage.setItem('cognition_ariq_financial_ledger', JSON.stringify(ariqFinancialLedger));
+            localStorage.setItem('cognition_class_routines_v1', JSON.stringify(classRoutines));
+            localStorage.setItem('cognition_homepage_v6', JSON.stringify(homePageContent));
+            localStorage.setItem('cognition_notices_v7', JSON.stringify(noticesList));
+            localStorage.setItem('cognition_students_v6', JSON.stringify(students));
+            localStorage.setItem('cognition_teachers_v6', JSON.stringify(teachers));
+            cloudSyncApplying = false;
+            refreshCognitionViews();
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (forceCognitionMainLogoMigration) {
+                localStorage.setItem('cognition_custom_logo', cognitionMainLogoUrl);
+                localStorage.setItem('cognition_logo_url_v2', 'done');
+            }
+            const savedLogo = localStorage.getItem('cognition_custom_logo');
+            if (savedLogo) document.querySelectorAll('.cognition-logo-img').forEach(img => img.src = savedLogo);
+            document.getElementById('idPrefixInput').value = idPrefix;
+            populateYearMonthDropdowns();
+            renderAdminData();
+            renderTeacherStudentDirectory();
+            renderTeacherDirectoryView();
+            renderAdminAccountsSettings();
+            loadHomePageData();
+            renderAriqFinancialLedger();
+            renderTeacherFinancialLedger();
+            renderAdminAuditLogs();
+            renderAriqMasterAccounts();
+            renderAdminRoutineEditor();
+            updateLoginFieldPlaceholder();
+            syncCalendarWithInternetTime();
+            setInterval(syncCalendarWithInternetTime, 15 * 60 * 1000);
+            setInterval(refreshVisibleCalendars, 60 * 1000);
+            
+            switchPortal('welcome');
+        });
+
+        function generateUniqueStudentId() {
+            let uniqueId = "";
+            let exists = true;
+            while (exists) {
+                const randomSeq = Math.floor(100000 + Math.random() * 900000);
+                uniqueId = `ST${idPrefix}${randomSeq}`;
+                exists = students.some(s => s.idNumber === uniqueId);
+            }
+            return uniqueId;
+        }
+
+        function generateUniqueTeacherId() {
+            let uniqueId = "";
+            let exists = true;
+            while (exists) {
+                const randomSeq = Math.floor(1000 + Math.random() * 9000);
+                uniqueId = `TR${idPrefix}${randomSeq}`;
+                exists = teachers.some(t => t.teacherId === uniqueId);
+            }
+            return uniqueId;
+        }
+
+        function saveIdPrefix() {
+            const val = document.getElementById('idPrefixInput').value.trim();
+            if (val) {
+                idPrefix = val;
+                localStorage.setItem('cognition_id_prefix', idPrefix);
+                alert("ID prefix updated successfully!");
+            }
+        }
+
+        function updateWebsiteLogoFromUrl() {
+            const url = document.getElementById('websiteLogoUrlInput').value.trim();
+            if (!url) {
+                alert("Please enter a valid image URL.");
+                return;
+            }
+            localStorage.setItem('cognition_custom_logo', url);
+            document.querySelectorAll('.cognition-logo-img').forEach(img => img.src = url);
+            if (typeof window.queueCognitionCloudSync === 'function') {
+                window.queueCognitionCloudSync();
+            }
+            alert("Website logo updated successfully!");
+        }
+
+        function populateYearMonthDropdowns() {
+            const monthOpts = monthsList.map(m => `<option value="${m}">${m}</option>`).join('');
+            const yearOpts = yearsList.map(y => `<option value="${y}">${y}</option>`).join('');
+            const now = new Date();
+            const currentMonthName = monthsList[now.getMonth()];
+            const currentYearStr = String(now.getFullYear());
+
+            ['studentViewMonth', 'teacherViewMonth', 'adminStudentAttMonth', 'adminTeacherAttMonth'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.innerHTML = monthOpts; el.value = currentMonthName; }
+            });
+
+            ['studentViewYear', 'teacherViewYear', 'studentViewPaymentYear', 'teacherViewPaymentYear', 'adminStudentAttYear', 'adminStudentPayYear', 'adminTeacherAttYear', 'adminTeacherPayYear'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { 
+                    el.innerHTML = yearOpts; 
+                    el.value = yearsList.includes(now.getFullYear()) ? currentYearStr : "2026";
+                }
+            });
+        }
+
+        function getDaysInMonth(monthName, year) {
+            return new Date(year, monthsList.indexOf(monthName) + 1, 0).getDate();
+        }
+
+        function getFirstDayOffset(monthName, year) {
+            let jsDay = new Date(year, monthsList.indexOf(monthName), 1).getDay();
+            return ((jsDay + 1) % 7) + 1;
+        }
+
+        function getCalendarToday() {
+            if (verifiedCalendarDate) return verifiedCalendarDate;
+            const now = new Date();
+            return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+        }
+
+        function refreshVisibleCalendars() {
+            if (activeStudentProfile) updateStudentViewCalendar();
+            if (activeTeacherProfile) updateTeacherViewCalendar();
+        }
+
+        async function syncCalendarWithInternetTime() {
+            try {
+                const response = await fetch('https://gettimeapi.dev/v1/time?timezone=Asia%2FDhaka');
+                if (!response.ok) throw new Error(`Time service returned ${response.status}`);
+                const data = await response.json();
+                const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(data.date || '');
+                if (!match) throw new Error('Invalid time service response');
+
+                verifiedCalendarDate = {
+                    year: Number(match[1]), month: Number(match[2]), day: Number(match[3])
+                };
+                const monthName = monthsList[verifiedCalendarDate.month - 1];
+                ['studentViewMonth', 'teacherViewMonth', 'adminStudentAttMonth', 'adminTeacherAttMonth'].forEach(id => {
+                    const input = document.getElementById(id);
+                    if (input) input.value = monthName;
+                });
+                ['studentViewYear', 'teacherViewYear', 'studentViewPaymentYear', 'teacherViewPaymentYear', 'adminStudentAttYear', 'adminStudentPayYear', 'adminTeacherAttYear', 'adminTeacherPayYear'].forEach(id => {
+                    const input = document.getElementById(id);
+                    if (input && Array.from(input.options).some(option => Number(option.value) === verifiedCalendarDate.year)) {
+                        input.value = String(verifiedCalendarDate.year);
+                    }
+                });
+                refreshVisibleCalendars();
+            } catch (error) {
+                console.warn('Internet time is unavailable; using the device date for the calendar.', error);
+                refreshVisibleCalendars();
+            }
+        }
+
+        function updateLoginFieldPlaceholder() {
+            const role = document.getElementById('loginRoleSelect').value;
+            const label = document.getElementById('loginIdLabel');
+            const input = document.getElementById('loginIdPasswordInput');
+            if (role === 'student') {
+                label.textContent = "Student ID Number";
+                input.placeholder = "Give Student ID Number";
+            } else if (role === 'teacher') {
+                label.textContent = "Teacher ID";
+                input.placeholder = "Give Teacher ID or Admin Password";
+            }
+        }
+
+        function fetchInternetTime() {
+            const d = new Date();
+            return {
+                formatted: d.toLocaleString(),
+                raw: d.toISOString(),
+                currentMonth: d.toLocaleString('default', { month: 'long' }),
+                currentYear: d.getFullYear()
+            };
+        }
+
+        function recordAuditLog(name, roleName, actionStr) {
+            const timeObj = fetchInternetTime();
+            adminAuditLogs.unshift({
+                id: Date.now() + Math.random(),
+                name: name,
+                role: roleName,
+                time: timeObj.formatted,
+                rawTimestamp: timeObj.raw,
+                action: actionStr
+            });
+            localStorage.setItem('cognition_admin_audit_logs', JSON.stringify(adminAuditLogs));
+            renderAdminAuditLogs();
+            renderAriqMasterAccounts();
+        }
+
+        function handleGlobalLogin(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('loginUsernameInput').value.trim();
+            const role = document.getElementById('loginRoleSelect').value;
+            const credential = document.getElementById('loginIdPasswordInput').value.trim();
+
+            if (!role) { alert("Please select a login option."); return; }
+
+            document.getElementById('appSidebar').classList.remove('hidden');
+            document.getElementById('floatingToggleBar').classList.add('hidden');
+            document.getElementById('headerSettingsBtn').classList.remove('hidden');
+
+            if (role === 'student') {
+                const found = students.find(s => s.idNumber.toLowerCase() === credential.toLowerCase());
+                if (found) {
+                    currentLoggedInUser = { type: 'student', profile: found };
+                    recordAuditLog(found.fullName, "Student (ID: " + found.idNumber + ")", "Logged into Student Portal");
+                    renderStudentProfile(found);
+                    document.getElementById('globalLoginModal').classList.add('hidden');
+                    document.getElementById('nav-home').classList.remove('hidden');
+                    document.getElementById('nav-student').classList.remove('hidden');
+                    document.getElementById('nav-teacher').classList.add('hidden');
+                    document.getElementById('nav-teacherStudentView').classList.add('hidden');
+                    document.getElementById('nav-teacherDirectoryView').classList.add('hidden');
+                    document.getElementById('nav-admin').classList.add('hidden');
+                    document.getElementById('headerSettingsBtn').classList.add('hidden');
+                    switchPortal('home');
+                } else {
+                    alert("Student ID not found.");
+                    document.getElementById('appSidebar').classList.add('hidden');
+                    return;
+                }
+            } else if (role === 'teacher') {
+                const matchedAdmin = adminsList.find(a => (a.username.toLowerCase() === usernameInput.toLowerCase() || a.name.toLowerCase() === usernameInput.toLowerCase()) && a.password === credential);
+                const foundT = teachers.find(t => t.teacherId.toLowerCase() === credential.toLowerCase());
+
+                if (matchedAdmin) {
+                    const linkedTeacher = teachers.find(t => t.name.toLowerCase() === matchedAdmin.name.toLowerCase()) || {
+                        name: matchedAdmin.name, teacherId: "TR26ADMIN", subjects: "Administration",
+                        classes: "Class 1 - 10", college: "Dhaka College", university: "University of Dhaka",
+                        personalPhone: "+880 1700000000", emergencyPhone: "+880 1800000000", address: "Dhaka",
+                        salary: "30000", photo: matchedAdmin.photo, payments: {}, attendance: {}
+                    };
+                    currentLoggedInUser = { type: 'admin', profile: matchedAdmin, teacherProfile: linkedTeacher };
+                    recordAuditLog(matchedAdmin.name, "Administrator", "Logged into Control Center");
+
+                    document.getElementById('globalLoginModal').classList.add('hidden');
+                    document.getElementById('adminLoggedInTitle').textContent = `Cognition Control Center (Logged in as ${matchedAdmin.name})`;
+                    document.getElementById('nav-home').classList.remove('hidden');
+                    document.getElementById('nav-student').classList.add('hidden');
+                    document.getElementById('nav-teacher').classList.remove('hidden');
+                    document.getElementById('nav-teacherStudentView').classList.remove('hidden');
+                    document.getElementById('nav-teacherDirectoryView').classList.remove('hidden');
+                    document.getElementById('nav-admin').classList.remove('hidden');
+                    renderAdminAccountsSettings();
+                    renderAriqFinancialLedger();
+                    renderTeacherDirectoryView();
+                    renderAriqMasterAccounts();
+                    renderAdminRoutineEditor();
+                    switchPortal('home');
+                } else if (foundT) {
+                    currentLoggedInUser = { type: 'teacher', profile: foundT };
+                    recordAuditLog(foundT.name, "Teacher (ID: " + foundT.teacherId + ")", "Logged into Teacher Portal");
+                    renderTeacherProfile(foundT);
+                    document.getElementById('globalLoginModal').classList.add('hidden');
+                    document.getElementById('nav-home').classList.remove('hidden');
+                    document.getElementById('nav-student').classList.add('hidden');
+                    document.getElementById('nav-teacher').classList.remove('hidden');
+                    document.getElementById('nav-teacherStudentView').classList.remove('hidden');
+                    document.getElementById('nav-teacherDirectoryView').classList.remove('hidden');
+                    document.getElementById('nav-admin').classList.add('hidden');
+                    document.getElementById('headerSettingsBtn').classList.add('hidden');
+                    renderTeacherFinancialLedger();
+                    renderTeacherDirectoryView();
+                    switchPortal('home');
+                } else {
+                    alert("Invalid Teacher ID or Admin Password.");
+                    document.getElementById('appSidebar').classList.add('hidden');
+                    document.getElementById('headerSettingsBtn').classList.add('hidden');
+                    return;
+                }
+            }
+            loadHomePageData();
+        }
+
+        function logoutUser() {
+            currentLoggedInUser = null;
+            document.getElementById('loginUsernameInput').value = "";
+            document.getElementById('loginIdPasswordInput').value = "";
+            document.getElementById('loginRoleSelect').selectedIndex = 0;
+            document.getElementById('appSidebar').classList.add('hidden');
+            document.getElementById('floatingToggleBar').classList.add('hidden');
+            document.getElementById('headerSettingsBtn').classList.add('hidden');
+            updateLoginFieldPlaceholder();
+            document.getElementById('globalLoginModal').classList.remove('hidden');
+            switchPortal('welcome');
+        }
+
+        function toggleSidebarMenu() {
+            const sidebar = document.getElementById('appSidebar');
+            const floatingBtn = document.getElementById('floatingToggleBar');
+            sidebar.classList.toggle('hidden');
+            if (sidebar.classList.contains('hidden')) floatingBtn.classList.remove('hidden');
+            else floatingBtn.classList.add('hidden');
+        }
+
+        function openSettingsModal() {
+            renderAdminAccountsSettings();
+            populateTeacherDropdownForAdmin();
+            if (currentLoggedInUser && currentLoggedInUser.type === 'admin') {
+                document.getElementById('newAdminProfilePhoto').value = currentLoggedInUser.profile.photo || "";
+            }
+            document.getElementById('settingsModal').classList.remove('hidden');
+            document.getElementById('settingsModal').classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('flex');
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function populateTeacherDropdownForAdmin() {
+            const selectEl = document.getElementById('selectTeacherForAdmin');
+            if (!selectEl) return;
+            const availableTeachers = teachers.filter(t => !adminsList.some(a => a.name.toLowerCase() === t.name.toLowerCase()));
+            if (availableTeachers.length === 0) {
+                selectEl.innerHTML = `<option value="" disabled selected>-- All teachers are already admins --</option>`;
+                return;
+            }
+            selectEl.innerHTML = `<option value="" disabled selected>-- Choose a Teacher --</option>` + 
+                availableTeachers.map(t => `<option value="${t.teacherId}">${t.name} (ID: ${t.teacherId})</option>`).join('');
+        }
+
+        function loadHomePageData() {
+            document.getElementById('homeTitleDisplay').textContent = homePageContent.title;
+            document.getElementById('homeDescDisplay').textContent = homePageContent.description;
+            document.getElementById('homeFounderDisplay').textContent = homePageContent.founder;
+            document.getElementById('homeFounderPhoto').src = homePageContent.founderPhoto;
+
+            document.getElementById('admHomeTitle').value = homePageContent.title;
+            document.getElementById('admHomeDesc').value = homePageContent.description;
+            document.getElementById('admHomeFounder').value = homePageContent.founder;
+            document.getElementById('admHomeFounderPhoto').value = homePageContent.founderPhoto;
+
+            const noticeActionContainer = document.getElementById('noticeBoardActionBtnContainer');
+            const canManageNotices = currentLoggedInUser && (currentLoggedInUser.type === 'admin' || currentLoggedInUser.type === 'teacher');
+            if (canManageNotices) {
+                noticeActionContainer.innerHTML = `<button onclick="openNoticeModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3.5 py-2 rounded-xl font-bold transition shadow">+ Add Notice</button>`;
+            } else {
+                noticeActionContainer.innerHTML = "";
+            }
+
+            const noticeContainer = document.getElementById('noticeBoardContainer');
+            if (noticesList.length === 0) {
+                noticeContainer.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">No notices published yet.</div>`;
+            } else {
+                noticeContainer.innerHTML = noticesList.map(n => `
+                    <div class="border border-slate-200 rounded-xl p-5 bg-slate-50 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-black text-slate-900 text-base">${n.title}</h4>
+                            ${canManageNotices ? `<div class="space-x-3"><button onclick="editNotice(${n.id})" class="text-xs text-indigo-600 font-bold hover:underline">Edit</button><button onclick="deleteNotice(${n.id})" class="text-xs text-red-600 font-bold hover:underline">Delete</button></div>` : ''}
+                        </div>
+                        ${n.type === 'written' ? `<p class="text-xs text-slate-600 leading-relaxed">${n.content}</p>` : `
+                            <div class="space-y-2">
+                                <img src="${n.mediaUrl}" alt="Notice Attachment" class="rounded-xl max-h-72 w-full object-cover border border-slate-200 shadow-sm">
+                                <div><a href="${n.mediaUrl}" target="_blank" class="text-indigo-600 text-xs font-bold hover:underline">View Full In Page / Open Image &rarr;</a></div>
+                            </div>
+                        `}
+                    </div>
+                `).join('');
+            }
+
+            const studentScores = students.map(s => {
+                const marks = s.marks || {};
+                const values = Object.values(marks).map(v => Number(v) || 0);
+                const total = values.reduce((a, b) => a + b, 0);
+                const avg = values.length ? (total / values.length).toFixed(1) : 0;
+                return { name: s.fullName, classNum: s.classNum, score: Number(avg) };
+            });
+
+            studentScores.sort((a, b) => b.score - a.score);
+            const top3 = studentScores.slice(0, 3);
+            const topContainer = document.getElementById('topThreeStudentsContainer');
+            if (top3.length === 0) {
+                topContainer.innerHTML = `<div class="col-span-3 text-center text-xs text-slate-400 py-4">No student records available yet.</div>`;
+            } else {
+                topContainer.innerHTML = top3.map((st, idx) => `
+                    <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 text-center space-y-1">
+                        <div class="text-xs font-bold text-indigo-600">Rank #${idx + 1}</div>
+                        <div class="font-black text-slate-900 text-sm">${st.name}</div>
+                        <div class="text-xs text-slate-500">Class ${st.classNum} | Score: ${st.score}</div>
+                    </div>
+                `).join('');
+            }
+
+            const rosterContainer = document.getElementById('homeTeachersRosterContainer');
+            if (teachers.length === 0) {
+                rosterContainer.innerHTML = `<div class="col-span-2 text-center text-xs text-slate-400 py-4">No teachers available.</div>`;
+            } else {
+                rosterContainer.innerHTML = teachers.map(t => `
+                    <button type="button" onclick="viewTeacherProfileAsAdmin('${t.teacherId}')" class="w-full flex items-center space-x-3 p-3 border rounded-xl bg-slate-50 text-left hover:bg-indigo-50 hover:border-indigo-300 transition" title="View ${t.name}'s profile">
+                        <img src="${t.photo}" class="profile-photo w-12 h-12 rounded-full object-cover border-2 border-indigo-400">
+                        <div>
+                            <div class="font-black text-slate-900 text-sm">${t.name} ${adminsList.some(a => a.name.toLowerCase() === t.name.toLowerCase()) ? '<span class="bg-indigo-600 text-white text-[9px] px-1.5 py-0.5 rounded ml-1">Admin</span>' : ''}</div>
+                            <div class="text-xs text-slate-500">Teaches: <span class="text-indigo-600 font-semibold">${t.subjects}</span></div>
+                        </div>
+                    </button>
+                `).join('');
+            }
+        }
+
+        function openNoticeModal() {
+            document.getElementById('noticeEditId').value = "";
+            document.getElementById('noticeModalTitle').textContent = "Add New Notice";
+            document.querySelector('#noticeModal form').reset();
+            toggleNoticeTypeFields();
+            document.getElementById('noticeModal').classList.remove('hidden');
+            document.getElementById('noticeModal').classList.add('flex');
+        }
+
+        function closeNoticeModal() {
+            document.getElementById('noticeModal').classList.remove('flex');
+            document.getElementById('noticeModal').classList.add('hidden');
+        }
+
+        function toggleNoticeTypeFields() {
+            const type = document.getElementById('noticeTypeSelect').value;
+            if (type === 'written') {
+                document.getElementById('noticeWrittenFieldContainer').classList.remove('hidden');
+                document.getElementById('noticeMediaFieldContainer').classList.add('hidden');
+            } else {
+                document.getElementById('noticeWrittenFieldContainer').classList.add('hidden');
+                document.getElementById('noticeMediaFieldContainer').classList.remove('hidden');
+            }
+        }
+
+        function saveNoticeItem(e) {
+            e.preventDefault();
+            const editId = document.getElementById('noticeEditId').value;
+            const title = document.getElementById('noticeTitleInput').value;
+            const type = document.getElementById('noticeTypeSelect').value;
+            const content = document.getElementById('noticeContentInput').value;
+            const mediaUrl = document.getElementById('noticeMediaUrlInput').value;
+
+            if (editId !== "") {
+                const notice = noticesList.find(n => n.id == editId);
+                if (notice) {
+                    notice.title = title; notice.type = type; notice.content = content; notice.mediaUrl = mediaUrl;
+                }
+                alert("Notice updated successfully!");
+            } else {
+                noticesList.unshift({ id: Date.now(), title, type, content, mediaUrl });
+                alert("Notice published successfully!");
+            }
+            localStorage.setItem('cognition_notices_v7', JSON.stringify(noticesList));
+            closeNoticeModal();
+            loadHomePageData();
+        }
+
+        function editNotice(id) {
+            const n = noticesList.find(item => item.id === id);
+            if (n) {
+                document.getElementById('noticeEditId').value = n.id;
+                document.getElementById('noticeTitleInput').value = n.title;
+                document.getElementById('noticeTypeSelect').value = n.type;
+                document.getElementById('noticeContentInput').value = n.content;
+                document.getElementById('noticeMediaUrlInput').value = n.mediaUrl;
+                toggleNoticeTypeFields();
+                document.getElementById('noticeModalTitle').textContent = "Edit Notice";
+                document.getElementById('noticeModal').classList.remove('hidden');
+                document.getElementById('noticeModal').classList.add('flex');
+            }
+        }
+
+        function deleteNotice(id) {
+            if (confirm("Delete this notice?")) {
+                noticesList = noticesList.filter(n => n.id !== id);
+                localStorage.setItem('cognition_notices_v7', JSON.stringify(noticesList));
+                loadHomePageData();
+            }
+        }
+
+        function saveHomePageSettings() {
+            homePageContent.title = document.getElementById('admHomeTitle').value;
+            homePageContent.description = document.getElementById('admHomeDesc').value;
+            homePageContent.founder = document.getElementById('admHomeFounder').value;
+            homePageContent.founderPhoto = document.getElementById('admHomeFounderPhoto').value;
+            localStorage.setItem('cognition_homepage_v6', JSON.stringify(homePageContent));
+            loadHomePageData();
+            alert("Home page content updated successfully!");
+        }
+
+        function renderAdminAccountsSettings() {
+            document.getElementById('adminCountLabel').textContent = adminsList.length;
+            const container = document.getElementById('adminAccountsList');
+            container.innerHTML = adminsList.map(a => `
+                <div class="flex items-center justify-between p-2 border rounded-xl bg-white text-xs">
+                    <button type="button" onclick="viewAdminTeacherProfile('${a.name.replace(/'/g, "\\'")}')" class="flex items-center space-x-2 text-left hover:opacity-80 transition" title="View ${a.name}'s profile">
+                        <img src="${a.photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}" class="profile-photo w-8 h-8 rounded-full object-cover border">
+                        <div>
+                            <div class="font-bold text-slate-900">${a.name}</div>
+                            <div class="text-[10px] text-slate-500">Username: ${a.username}</div>
+                        </div>
+                    </button>
+                    ${currentLoggedInUser && currentLoggedInUser.type === 'admin' && currentLoggedInUser.profile.username === a.username ? `<button onclick="removeCurrentAdmin('${a.username}')" class="bg-red-500 hover:bg-red-600 text-white font-bold px-3 py-1.5 rounded-lg text-[10px]">Remove My Account</button>` : `<span class="text-[10px] text-slate-400 italic">Protected</span>`}
+                </div>
+            `).join('');
+        }
+
+        function settingsAddAdminFromTeacher(e) {
+            e.preventDefault();
+            const selectedTeacherId = document.getElementById('selectTeacherForAdmin').value;
+            const adminPwd = document.getElementById('stAdminPwd').value.trim();
+            const teacherObj = teachers.find(t => t.teacherId === selectedTeacherId);
+            if (!teacherObj) { alert("Please select a valid teacher."); return; }
+
+            const username = teacherObj.name.toLowerCase().replace(/\s+/g, '');
+            if (adminsList.some(a => a.username === username || a.name.toLowerCase() === teacherObj.name.toLowerCase())) {
+                alert("This teacher is already an administrator."); return;
+            }
+
+            adminsList.push({ username: username, name: teacherObj.name, password: adminPwd, photo: teacherObj.photo || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" });
+            localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+            closeSettingsModal();
+            renderAdminAccountsSettings();
+            renderTeacherDirectoryView();
+            loadHomePageData();
+            alert(`${teacherObj.name} has been successfully added as an Admin!`);
+            document.getElementById('stAdminPwd').value = "";
+        }
+
+        function viewAdminTeacherProfile(adminName) {
+            const teacher = teachers.find(t => t.name && t.name.toLowerCase() === adminName.toLowerCase());
+            if (teacher) {
+                closeSettingsModal();
+                viewTeacherProfileAsAdmin(teacher.teacherId);
+            } else {
+                alert(`No teacher profile is linked to ${adminName}.`);
+            }
+        }
+
+        function updateAdminProfilePhoto() {
+            const newPhotoUrl = document.getElementById('newAdminProfilePhoto').value.trim();
+            if (newPhotoUrl && currentLoggedInUser && currentLoggedInUser.type === 'admin') {
+                currentLoggedInUser.profile.photo = newPhotoUrl;
+                const index = adminsList.findIndex(a => a.username === currentLoggedInUser.profile.username);
+                if (index !== -1) adminsList[index] = currentLoggedInUser.profile;
+
+                const linkedTeacher = teachers.find(t =>
+                    t.name && t.name.toLowerCase() === currentLoggedInUser.profile.name.toLowerCase()
+                );
+                if (linkedTeacher) {
+                    linkedTeacher.photo = newPhotoUrl;
+                    currentLoggedInUser.teacherProfile = linkedTeacher;
+                    if (activeTeacherProfile && activeTeacherProfile.teacherId === linkedTeacher.teacherId) {
+                        activeTeacherProfile = linkedTeacher;
+                    }
+                    localStorage.setItem('cognition_teachers_v6', JSON.stringify(teachers));
+                }
+                localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+                renderAdminAccountsSettings();
+                renderTeacherDirectoryView();
+                loadHomePageData();
+                alert("Admin profile photo updated successfully!");
+            } else { alert("Please enter a valid photo URL."); }
+        }
+
+        function removeCurrentAdmin(username) {
+            if (adminsList.length <= 1) { alert("You cannot remove the last remaining admin account!"); return; }
+            if (confirm("Are you sure you want to remove your admin account? You will be logged out.")) {
+                adminsList = adminsList.filter(a => a.username !== username);
+                localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+                closeSettingsModal();
+                logoutUser();
+            }
+        }
+
+        function updateCurrentAdminPassword() {
+            const newPwd = document.getElementById('newAdminPassword').value.trim();
+            if (newPwd && currentLoggedInUser && currentLoggedInUser.type === 'admin') {
+                currentLoggedInUser.profile.password = newPwd;
+                const index = adminsList.findIndex(a => a.username === currentLoggedInUser.profile.username);
+                if (index !== -1) adminsList[index] = currentLoggedInUser.profile;
+                localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+                document.getElementById('newAdminPassword').value = "";
+                alert("Admin password updated successfully!");
+                closeSettingsModal();
+            } else { alert("Please enter a valid password."); }
+        }
+
+        function isAriqAkibLoggedIn() {
+            return currentLoggedInUser && currentLoggedInUser.type === 'admin' && currentLoggedInUser.profile.name.toLowerCase() === "ariq akib";
+        }
+
+        function makeTeacherAdmin(teacherId) {
+            if (!isAriqAkibLoggedIn()) { alert("Access Denied: Only Ariq Akib is permitted to promote teachers to Admin."); return; }
+            const t = teachers.find(item => item.teacherId === teacherId);
+            if (t) {
+                if (adminsList.some(a => a.name.toLowerCase() === t.name.toLowerCase())) { alert("This teacher is already an admin!"); return; }
+                const username = prompt(`Create username for admin account for ${t.name}:`, t.name.toLowerCase().replace(/\s+/g, ''));
+                const password = prompt(`Create initial password for ${t.name}:`, "12345");
+                if (username && password) {
+                    adminsList.push({ username: username.trim(), name: t.name, password: password.trim(), photo: t.photo });
+                    localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+                    renderTeacherDirectoryView();
+                    loadHomePageData();
+                    alert(`${t.name} has been promoted to Admin successfully!`);
+                }
+            }
+        }
+
+        function removeTeacherAdmin(teacherId) {
+            if (!isAriqAkibLoggedIn()) { alert("Access Denied: Only Ariq Akib is permitted to revoke admin rights."); return; }
+            const t = teachers.find(item => item.teacherId === teacherId);
+            if (t) {
+                if (adminsList.length <= 1) { alert("Cannot remove the last remaining admin!"); return; }
+                if (confirm(`Remove admin rights from ${t.name}?`)) {
+                    adminsList = adminsList.filter(a => a.name.toLowerCase() !== t.name.toLowerCase());
+                    localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+                    renderTeacherDirectoryView();
+                    loadHomePageData();
+                    alert(`Admin rights removed for ${t.name}.`);
+                }
+            }
+        }
+
+        function handleTeacherClassSelection(changedVal) {
+            const checkboxes = document.querySelectorAll('.t-class-cb');
+            const noneCb = Array.from(checkboxes).find(cb => cb.value === 'None');
+            if (changedVal === 'None' && noneCb.checked) {
+                checkboxes.forEach(cb => { if (cb.value !== 'None') cb.checked = false; });
+            } else if (changedVal !== 'None') {
+                if (noneCb) noneCb.checked = false;
+            }
+            const selected = [];
+            checkboxes.forEach(cb => { if (cb.checked) selected.push(cb.value); });
+            let formatted = selected.length === 0 ? "None" : selected.map(s => s === 'None' ? 'None' : s.replace("Class ", "")).join(', ');
+            if (formatted !== "None") formatted = "Class " + formatted;
+            document.getElementById('adm-tClasses').value = formatted;
+        }
+
+        function setTeacherClassCheckboxes(classesStr) {
+            const checkboxes = document.querySelectorAll('.t-class-cb');
+            checkboxes.forEach(cb => cb.checked = false);
+            if (!classesStr || classesStr === "None") {
+                const noneCb = Array.from(checkboxes).find(cb => cb.value === 'None');
+                if (noneCb) noneCb.checked = true;
+            } else {
+                const parts = classesStr.replace("Class ", "").split(',').map(p => p.trim());
+                checkboxes.forEach(cb => { if (parts.includes(cb.value.replace("Class ", ""))) cb.checked = true; });
+            }
+            document.getElementById('adm-tClasses').value = classesStr || "None";
+        }
+
+        function saveAppData() {
+            localStorage.setItem('cognition_students_v6', JSON.stringify(students));
+            localStorage.setItem('cognition_teachers_v6', JSON.stringify(teachers));
+            localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+            localStorage.setItem('cognition_class_routines_v1', JSON.stringify(classRoutines));
+            renderAdminData();
+            renderTeacherStudentDirectory();
+            renderTeacherDirectoryView();
+            loadHomePageData();
+            renderAriqMasterAccounts();
+            renderAdminRoutineEditor();
+            alert("All changes saved successfully!");
+        }
+
+        function switchPortal(portalName) {
+            document.querySelectorAll('.portal-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('portal-' + portalName)?.classList.remove('hidden');
+
+            ['welcome', 'home', 'student', 'teacher', 'teacherStudentView', 'teacherDirectoryView', 'admin'].forEach(p => {
+                const btn = document.getElementById('nav-' + p);
+                if (btn) {
+                    if (p === portalName) btn.className = "w-full text-left px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm transition shadow";
+                    else if (!btn.classList.contains('hidden')) btn.className = "w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition";
+                }
+            });
+            if (portalName === 'teacher') renderTeacherFinancialLedger();
+            if (portalName === 'admin') { renderAriqMasterAccounts(); renderAdminData(); renderAdminRoutineEditor(); }
+        }
+
+        function renderAriqMasterAccounts() {
+            const container = document.getElementById('ariqAccountsDatabaseContainer');
+            const tbody = document.getElementById('ariqMasterAccountsBody');
+            if (!container || !tbody) return;
+
+            const isAriq = isAriqAkibLoggedIn();
+            if (!isAriq) { container.style.display = "none"; return; }
+            container.style.display = "";
+
+            let allAccounts = [];
+            adminsList.forEach((a, index) => {
+                allAccounts.push({ type: 'admin', origIndex: index, name: a.name, role: a.name.toLowerCase() === "ariq akib" ? "Developer & Administrator" : "Administrator", idOrUsername: a.username, password: a.password });
+            });
+            teachers.forEach((t, index) => {
+                allAccounts.push({ type: 'teacher', origIndex: index, name: t.name, role: "Teacher", idOrUsername: t.teacherId, password: "N/A" });
+            });
+            students.forEach((s, index) => {
+                allAccounts.push({ type: 'student', origIndex: index, name: s.fullName, role: `Student (Class ${s.classNum})`, idOrUsername: s.idNumber, password: "N/A" });
+            });
+
+            tbody.innerHTML = allAccounts.map((acc, index) => {
+                const loginCount = adminAuditLogs.filter(l => l.name.toLowerCase() === acc.name.toLowerCase()).length;
+                return `
+                    <tr class="border-b hover:bg-slate-50">
+                        <td class="p-2.5 border-r text-center font-bold text-slate-500">${index + 1}</td>
+                        <td class="p-2.5 border-r font-bold text-slate-900">${acc.name}</td>
+                        <td class="p-2.5 border-r text-indigo-600 font-semibold">${acc.role}</td>
+                        <td class="p-2.5 border-r font-bold text-slate-700">${acc.idOrUsername}</td>
+                        <td class="p-2.5 border-r text-slate-600">${acc.password}</td>
+                        <td class="p-2.5 border-r text-center font-black text-emerald-600">${loginCount}</td>
+                        <td class="p-2.5 text-center"><button onclick="editMasterAccount('${acc.type}', ${acc.origIndex})" class="text-indigo-600 hover:text-indigo-800 font-bold">Edit</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function editMasterAccount(type, origIndex) {
+            if (!isAriqAkibLoggedIn()) { alert("Access Denied: Only Ariq Akib can edit account credentials."); return; }
+            if (type === 'admin') {
+                const adm = adminsList[origIndex];
+                const newU = prompt("Update Username / ID:", adm.username); if (newU === null) return;
+                const newP = prompt("Update Password:", adm.password); if (newP === null) return;
+                adm.username = newU.trim(); adm.password = newP.trim();
+                localStorage.setItem('cognition_admins_v6', JSON.stringify(adminsList));
+                renderAriqMasterAccounts();
+                alert("Admin credentials updated successfully!");
+            } else if (type === 'teacher') {
+                const t = teachers[origIndex];
+                const newId = prompt("Update Teacher ID:", t.teacherId); if (newId === null) return;
+                t.teacherId = newId.trim(); saveAppData(); alert("Teacher ID updated successfully!");
+            } else if (type === 'student') {
+                const s = students[origIndex];
+                const newId = prompt("Update Student ID Number:", s.idNumber); if (newId === null) return;
+                s.idNumber = newId.trim(); saveAppData(); alert("Student ID updated successfully!");
+            }
+        }
+
+        function renderTeacherStudentDirectory() {
+            const query = document.getElementById('teacherSearchStudentInput').value.toLowerCase();
+            const filtered = students.filter(s => s.fullName.toLowerCase().includes(query) || s.idNumber.toLowerCase().includes(query));
+            document.getElementById('teacherStudentDirectoryList').innerHTML = filtered.map(s => `
+                <div onclick="viewStudentProfileAsTeacher('${s.idNumber}')" class="p-4 border rounded-xl hover:bg-indigo-50 cursor-pointer flex items-center justify-between bg-white transition shadow-sm">
+                    <div class="flex items-center space-x-4">
+                        <img src="${s.photo}" class="profile-photo w-12 h-12 rounded-full object-cover border-2 border-indigo-400">
+                        <div>
+                            <div class="font-black text-slate-900 text-base">${s.fullName}</div>
+                            <div class="text-xs text-slate-500 font-semibold">Class ${s.classNum} | ID: <span class="text-indigo-600">${s.idNumber}</span></div>
+                        </div>
+                    </div>
+                    <span class="text-indigo-600 font-bold text-xs">View Full Profile &rarr;</span>
+                </div>
+            `).join('');
+        }
+
+        function viewStudentProfileAsTeacher(idNum) {
+            const found = students.find(s => s.idNumber === idNum);
+            if (found) {
+                renderStudentProfile(found);
+                document.querySelectorAll('.portal-view').forEach(el => el.classList.add('hidden'));
+                document.getElementById('portal-student').classList.remove('hidden');
+                document.getElementById('nav-student').classList.remove('hidden');
+                document.getElementById('nav-student').className = "w-full text-left px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm transition shadow";
+                document.getElementById('nav-home').className = "w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition";
+            }
+        }
+
+        function renderTeacherDirectoryView() {
+            const query = document.getElementById('adminSearchTeacherInput').value.toLowerCase();
+            const filtered = teachers.filter(t => t.name.toLowerCase().includes(query) || t.teacherId.toLowerCase().includes(query));
+            const isAriq = isAriqAkibLoggedIn();
+            document.getElementById('teacherDirectoryList').innerHTML = filtered.map(t => {
+                const isAdminTeacher = adminsList.some(a => a.name.toLowerCase() === t.name.toLowerCase());
+                return `
+                    <div class="p-4 border rounded-xl hover:bg-indigo-50 flex items-center justify-between bg-white transition shadow-sm">
+                        <div onclick="viewTeacherProfileAsAdmin('${t.teacherId}')" class="flex items-center space-x-4 cursor-pointer flex-grow">
+                            <img src="${t.photo}" class="profile-photo w-12 h-12 rounded-full object-cover border-2 border-indigo-400">
+                            <div>
+                                <div class="font-black text-slate-900 text-base">${t.name} ${isAdminTeacher ? '<span class="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded ml-1 font-semibold">Admin</span>' : ''}</div>
+                                <div class="text-xs text-slate-500 font-semibold">ID: <span class="text-indigo-600">${t.teacherId}</span> | Subjects: ${t.subjects}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            ${isAriq ? (isAdminTeacher ? `<button onclick="removeTeacherAdmin('${t.teacherId}')" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold px-3 py-1.5 rounded-lg text-xs">Revoke Admin</button>` : `<button onclick="makeTeacherAdmin('${t.teacherId}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold px-3 py-1.5 rounded-lg text-xs">Make Admin</button>`) : ''}
+                            <span onclick="viewTeacherProfileAsAdmin('${t.teacherId}')" class="text-indigo-600 font-bold text-xs cursor-pointer">View Profile &rarr;</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function viewTeacherProfileAsAdmin(teacherId) {
+            const found = teachers.find(t => t.teacherId === teacherId);
+            if (found) {
+                renderTeacherProfile(found);
+                document.querySelectorAll('.portal-view').forEach(el => el.classList.add('hidden'));
+                document.getElementById('portal-teacher').classList.remove('hidden');
+                document.getElementById('nav-teacher').classList.remove('hidden');
+                document.getElementById('nav-teacher').className = "w-full text-left px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm transition shadow";
+                document.getElementById('nav-home').className = "w-full text-left px-4 py-3 rounded-xl hover:bg-slate-800 font-bold text-sm transition";
+            }
+        }
+
+        function calculateDueAmount(s, year) {
+            let notClearedCount = 0;
+            const yearPayments = s.payments && s.payments[year] ? s.payments[year] : {};
+            monthsList.forEach(m => { if (yearPayments[m] === "Not Cleared") notClearedCount++; });
+            return `${notClearedCount * (Number(s.monthlyFee) || 0)}/= Taka`;
+        }
+
+        function getMapEmbedUrl(address) {
+            return `https://maps.google.com/maps?q=${encodeURIComponent(address || "Savar, Dhaka")}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+        }
+
+        function renderStudentProfile(s) {
+            activeStudentProfile = s;
+            document.getElementById('profilePhoto').src = s.photo || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
+            document.getElementById('p-fullName').textContent = s.fullName;
+            document.getElementById('p-fathersName').textContent = s.fathersName;
+            document.getElementById('p-mothersName').textContent = s.mothersName;
+            document.getElementById('p-rollNumber').textContent = s.rollNumber;
+            document.getElementById('p-idNumber').textContent = s.idNumber;
+            document.getElementById('p-class').textContent = `Class ${s.classNum} (${s.gender})`;
+            document.getElementById('p-subject').textContent = s.subject;
+            document.getElementById('p-schoolName').textContent = s.schoolName;
+            document.getElementById('p-personalNumber').textContent = s.personalNumber || "N/A";
+            document.getElementById('p-parentsNumber').textContent = s.parentsNumber;
+            document.getElementById('p-currentAddress').textContent = s.currentAddress;
+            document.getElementById('p-mapFrame').src = getMapEmbedUrl(s.currentAddress);
+            document.getElementById('studentRoutineClassName').textContent = `Class ${s.classNum}`;
+            renderStudentRoutineTable(s.classNum);
+
+            const examBody = document.getElementById('examTableBody');
+            const defaultSubjects = ["Bangla 1st", "Bangla 2nd", "English 1st", "English 2nd", "Mathematics", "Science", "B.G.S.", "I.C.T."];
+            const allSubs = Array.from(new Set([...defaultSubjects, ...Object.keys(s.marks || {})]));
+            examBody.innerHTML = allSubs.map(sub => `
+                <tr class="border-b"><td class="p-2.5 border-r font-medium text-slate-700">${sub}</td><td class="p-2.5 font-semibold text-slate-900">${s.marks && s.marks[sub] !== undefined ? s.marks[sub] : 'N/A'}</td></tr>
+            `).join('');
+
+            updateStudentViewCalendar();
+            updateStudentViewPayments();
+        }
+
+        function renderStudentRoutineTable(classNum) {
+            const tableEl = document.getElementById('studentRoutineTable');
+            const routine = classRoutines[classNum] || classRoutines[1];
+            if (!tableEl) return;
+
+            let html = `<thead><tr class="bg-sky-100 text-slate-800 font-bold border-b border-slate-300">`;
+            routine.headers.forEach((h, idx) => {
+                if (idx === 0) {
+                    html += `<th class="p-2.5 border-r border-slate-300 bg-sky-200 text-center relative w-28">
+                        <div class="absolute inset-0 flex items-center justify-center font-semibold text-[11px] text-slate-700">Time</div>
+                        <div class="absolute inset-0 flex items-end justify-start pb-1 pl-2 font-semibold text-[11px] text-slate-700">Day</div>
+                        <svg class="w-full h-full text-slate-300 absolute inset-0 pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="0" x2="100" y2="100" stroke="currentColor" stroke-width="1.5"/></svg>
+                    </th>`;
+                } else {
+                    html += `<th class="p-2.5 border-r border-slate-300 whitespace-pre-line text-xs font-bold">${h}</th>`;
+                }
+            });
+            html += `</tr></thead><tbody>`;
+
+            routine.rows.forEach(row => {
+                html += `<tr class="border-b border-slate-200 hover:bg-slate-50">`;
+                row.forEach((cell, idx) => {
+                    if (idx === 0) html += `<td class="p-2.5 border-r border-slate-300 bg-sky-100 font-bold text-slate-800 text-xs">${cell}</td>`;
+                    else html += `<td class="p-2.5 border-r border-slate-200 text-slate-700 font-medium">${cell || ''}</td>`;
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody>`;
+            tableEl.innerHTML = html;
+        }
+
+        function renderAdminRoutineEditor() {
+            const container = document.getElementById('adminRoutineEditorContainer');
+            if (!container) return;
+
+            const selectedClass = document.getElementById('adminRoutineClassSelector')?.value || "1";
+            const routine = classRoutines[selectedClass] || classRoutines[1];
+            const headers = Array.isArray(routine.headers) ? routine.headers : [];
+            const rows = Array.isArray(routine.rows) ? routine.rows : Object.values(routine.rows || {});
+
+            let html = `
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 mb-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800">Class ${selectedClass} Routine Editor</h3>
+                        <div class="space-x-2">
+                            <button onclick="routineAddColumn()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold hover:bg-slate-900 transition">+ Add Column</button>
+                            <button onclick="routineAddRow()" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 transition">+ Add Day Row</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+            `;
+
+            headers.forEach((header, hIndex) => {
+                html += `<th class="p-2 border-r border-slate-200">
+                    <div class="flex items-center gap-1">
+                        <input type="text" value="${header}" onchange="updateRoutineHeader(${hIndex}, this.value)" class="w-full bg-transparent font-bold outline-none">
+                        ${hIndex > 0 ? `<button onclick="routineDeleteColumn(${hIndex})" class="text-red-500 hover:text-red-700 text-[10px]">✕</button>` : ''}
+                    </div>
+                </th>`;
+            });
+            html += `<th class="p-2 text-center">Actions</th></tr></thead><tbody>`;
+
+            rows.forEach((row, rIndex) => {
+                html += `<tr class="border-b border-slate-100 text-sm">`;
+                const safeRowCells = Array.isArray(row) ? row : Object.values(row);
+                
+                safeRowCells.forEach((cell, cIndex) => {
+                    html += `<td class="p-2 border-r border-slate-100"><input type="text" value="${cell || ''}" onchange="updateRoutineCell(${rIndex}, ${cIndex}, this.value)" class="w-full bg-transparent outline-none focus:bg-slate-50 px-1 rounded"></td>`;
+                });
+
+                html += `
+                    <td class="p-2 text-center">
+                        <button onclick="routineDeleteRow(${rIndex})" class="text-red-500 hover:text-red-700 text-xs font-bold">Delete</button>
+                    </td>
+                </tr>`;
+            });
+
+            html += `</tbody></table></div></div>`;
+            container.innerHTML = html;
+        }
+
+        function updateRoutineHeader(idx, val) {
+            const classNum = document.getElementById('adminRoutineClassSelector').value;
+            classRoutines[classNum].headers[idx] = val;
+        }
+
+        function updateRoutineCell(rIdx, cIdx, val) {
+            const classNum = document.getElementById('adminRoutineClassSelector').value;
+            classRoutines[classNum].rows[rIdx][cIdx] = val;
+        }
+
+        function routineAddColumn() {
+            const classNum = document.getElementById('adminRoutineClassSelector').value;
+            const routine = classRoutines[classNum];
+            routine.headers.push("02:40\n03:20");
+            routine.rows.forEach(row => row.push("Subject"));
+            renderAdminRoutineEditor();
+        }
+
+        function routineDeleteColumn(idx) {
+            const classNum = document.getElementById('adminRoutineClassSelector').value;
+            const routine = classRoutines[classNum];
+            if (routine.headers.length <= 2) { alert("Cannot delete all time columns!"); return; }
+            routine.headers.splice(idx, 1);
+            routine.rows.forEach(row => row.splice(idx, 1));
+            renderAdminRoutineEditor();
+        }
+
+        function routineAddRow() {
+            const classNum = document.getElementById('adminRoutineClassSelector').value;
+            const routine = classRoutines[classNum];
+            const newRow = new Array(routine.headers.length).fill("Free Period");
+            newRow[0] = "New Day";
+            routine.rows.push(newRow);
+            renderAdminRoutineEditor();
+        }
+
+        function routineDeleteRow(rIdx) {
+            const classNum = document.getElementById('adminRoutineClassSelector').value;
+            const routine = classRoutines[classNum];
+            if (routine.rows.length <= 1) { alert("Cannot delete all day rows!"); return; }
+            routine.rows.splice(rIdx, 1);
+            renderAdminRoutineEditor();
+        }
+
+        function saveRoutineChanges() {
+            localStorage.setItem('cognition_class_routines_v1', JSON.stringify(classRoutines));
+            alert("Class routine saved successfully!");
+            renderAdminRoutineEditor();
+        }
+
+        function updateStudentViewCalendar() {
+            if (!activeStudentProfile) return;
+            const m = document.getElementById('studentViewMonth').value;
+            const y = Number(document.getElementById('studentViewYear').value);
+            const key = `${m} ${y}`;
+            document.getElementById('studentCalendarTitle').textContent = key;
+            const attRecord = activeStudentProfile.attendance && activeStudentProfile.attendance[key] ? activeStudentProfile.attendance[key] : {};
+            const attObj = attRecord.days || attRecord; 
+            renderCalendarTable('studentCalendarBody', attObj, getDaysInMonth(m, y), getFirstDayOffset(m, y), m, y);
+            generatePieChart('studentPieChart', attObj, getDaysInMonth(m, y));
+        }
+
+        function updateStudentViewPayments() {
+            if (!activeStudentProfile) return;
+            const y = document.getElementById('studentViewPaymentYear').value;
+            document.getElementById('studentPaymentTableYearTitle').textContent = `Year ${y}`;
+            const yearPayments = activeStudentProfile.payments && activeStudentProfile.payments[y] ? activeStudentProfile.payments[y] : {};
+            document.getElementById('paymentTableBody').innerHTML = monthsList.map(m => `
+                <tr class="border-b"><td class="p-2.5 border-r font-medium text-slate-700">${m}</td><td class="p-2.5 font-semibold ${yearPayments[m] === 'Cleared' ? 'text-emerald-600' : (yearPayments[m] === 'Not Cleared' ? 'text-red-600' : 'text-slate-400')}">${yearPayments[m] ? yearPayments[m] : 'No Data'}</td></tr>
+            `).join('');
+            document.getElementById('p-dueAmount').textContent = calculateDueAmount(activeStudentProfile, y);
+        }
+
+        function calculateTeacherReceive(t, year) {
+            let notClearedCount = 0;
+            const yearPayments = t.payments && t.payments[year] ? t.payments[year] : {};
+            monthsList.forEach(m => { if (yearPayments[m] === "Not Cleared") notClearedCount++; });
+            return `${notClearedCount * (Number(t.salary) || 0)}/= Taka`;
+        }
+
+        function renderTeacherProfile(t) {
+            activeTeacherProfile = t;
+            document.getElementById('t-profilePhoto').src = t.photo || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150";
+            document.getElementById('tp-fullName').textContent = t.name;
+            document.getElementById('tp-teacherId').textContent = t.teacherId;
+            document.getElementById('tp-subjects').textContent = t.subjects;
+            document.getElementById('tp-classes').textContent = t.classes;
+            document.getElementById('tp-college').textContent = t.college;
+            document.getElementById('tp-university').textContent = t.university;
+            document.getElementById('tp-personalPhone').textContent = t.personalPhone;
+            document.getElementById('tp-emergencyPhone').textContent = t.emergencyPhone;
+            document.getElementById('tp-address').textContent = t.address;
+            document.getElementById('tp-mapFrame').src = getMapEmbedUrl(t.address);
+            updateTeacherViewCalendar();
+            updateTeacherViewPayments();
+            renderTeacherFinancialLedger();
+        }
+
+        function updateTeacherViewCalendar() {
+            if (!activeTeacherProfile) return;
+            const m = document.getElementById('teacherViewMonth').value;
+            const y = Number(document.getElementById('teacherViewYear').value);
+            const key = `${m} ${y}`;
+            document.getElementById('teacherCalendarTitle').textContent = key;
+            const attRecord = activeTeacherProfile.attendance && activeTeacherProfile.attendance[key] ? activeTeacherProfile.attendance[key] : {};
+            const attObj = attRecord.days || attRecord;
+            renderCalendarTable('teacherCalendarBody', attObj, getDaysInMonth(m, y), getFirstDayOffset(m, y), m, y);
+            generatePieChart('teacherPieChart', attObj, getDaysInMonth(m, y));
+        }
+
+        function updateTeacherViewPayments() {
+            if (!activeTeacherProfile) return;
+            const y = document.getElementById('teacherViewPaymentYear').value;
+            document.getElementById('teacherPaymentTableYearTitle').textContent = `Year ${y}`;
+            const yearPayments = activeTeacherProfile.payments && activeTeacherProfile.payments[y] ? activeTeacherProfile.payments[y] : {};
+            document.getElementById('tPaymentTableBody').innerHTML = monthsList.map(m => `
+                <tr class="border-b"><td class="p-2.5 border-r font-medium text-slate-700">${m}</td><td class="p-2.5 font-semibold ${yearPayments[m] === 'Cleared' ? 'text-emerald-600' : (yearPayments[m] === 'Not Cleared' ? 'text-red-600' : 'text-slate-400')}">${yearPayments[m] ? yearPayments[m] : 'No Data'}</td></tr>
+            `).join('');
+            document.getElementById('tp-salaryReceive').textContent = calculateTeacherReceive(activeTeacherProfile, y);
+        }
+
+        function renderCalendarTable(tbodyId, attendanceObj, totalDays, firstDayOffset = 1, monthName = '', year = 0) {
+            const tbody = document.getElementById(tbodyId);
+            if (!tbody) return;
+            let html = '', dayCounter = 1, offsetCount = 1;
+            for (let week = 0; week < 6; week++) {
+                html += `<tr class="border-b">`;
+                for (let dow = 0; dow < 7; dow++) {
+                    if (offsetCount < firstDayOffset || dayCounter > totalDays) {
+                        html += `<td class="p-2.5 bg-slate-50 border-r"></td>`; offsetCount++;
+                    } else {
+                        const status = attendanceObj && attendanceObj[dayCounter] ? attendanceObj[dayCounter] : 'No Data';
+                        let bgClass = 'bg-white text-slate-800';
+                        if (status === 'Present') bgClass = 'bg-emerald-500 text-white font-bold';
+                        else if (status === 'Absent') bgClass = 'bg-blue-600 text-white font-bold';
+                        else if (status === 'Day Off') bgClass = 'bg-red-600 text-white font-bold';
+                        const today = getCalendarToday();
+                        const isToday = year === today.year && monthsList.indexOf(monthName) + 1 === today.month && dayCounter === today.day;
+                        const todayBorder = isToday ? ' border-2 border-yellow-400 ring-2 ring-yellow-200 ring-inset' : '';
+                        html += `<td class="p-2.5 border-r ${bgClass}${todayBorder}">${String(dayCounter).padStart(2, '0')}</td>`;
+                        dayCounter++;
+                    }
+                }
+                html += `</tr>`;
+                if (dayCounter > totalDays) break;
+            }
+            tbody.innerHTML = html;
+        }
+
+        function generatePieChart(elementId, attendanceObj, totalDays) {
+            let present = 0, absent = 0, dayOff = 0;
+            for (let d = 1; d <= totalDays; d++) {
+                const status = attendanceObj && attendanceObj[d] ? attendanceObj[d] : 'No Data';
+                if (status === 'Present') present++;
+                else if (status === 'Absent') absent++;
+                else if (status === 'Day Off') dayOff++;
+            }
+            const degPresent = (present / totalDays) * 360;
+            const degAbsent = degPresent + (absent / totalDays) * 360;
+            const degDayOff = degAbsent + (dayOff / totalDays) * 360;
+            const pieChart = document.getElementById(elementId);
+            if (pieChart) {
+                pieChart.style.background = `conic-gradient(#10b981 0deg ${degPresent}deg, #2563eb ${degPresent}deg ${degAbsent}deg, #dc2626 ${degAbsent}deg ${degDayOff}deg, #ffffff ${degDayOff}deg 360deg)`;
+            }
+        }
+
+        function switchAdminSection(secId) {
+            document.querySelectorAll('.admin-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(secId).classList.remove('hidden');
+            ['sec-homepage-edit', 'sec-student-info', 'sec-teacher-info', 'sec-student-acad', 'sec-teacher-fin', 'sec-class-routine', 'sec-excel-databases'].forEach(s => {
+                const btn = document.getElementById('btn-' + s);
+                if (btn) {
+                    if (s === secId) btn.className = "px-3.5 py-2 font-bold bg-indigo-600 text-white rounded-xl text-xs shadow";
+                    else btn.className = "px-3.5 py-2 font-bold bg-slate-200 text-slate-700 rounded-xl text-xs hover:bg-slate-300";
+                }
+            });
+            if (secId === 'sec-student-acad' || secId === 'sec-teacher-fin') renderAdminData();
+            if (secId === 'sec-class-routine') renderAdminRoutineEditor();
+        }
+
+        function calculateMonthlySpend() {
+            const timeObj = fetchInternetTime();
+            const currentYearMonth = `${timeObj.currentYear}-${String(monthsList.indexOf(timeObj.currentMonth) + 1).padStart(2, '0')}`;
+            let total = 0;
+            ariqFinancialLedger.forEach(item => {
+                if (item.date && item.date.startsWith(currentYearMonth)) total += (Number(item.cost) || 0) * (Number(item.quantity) || 1);
+            });
+            return `${total.toLocaleString()}/= Taka (${timeObj.currentMonth} Spend)`;
+        }
+
+        function renderAriqFinancialLedger() {
+            const body = document.getElementById('ariqFinancialLedgerBody');
+            const actionContainer = document.getElementById('ariqLedgerActionContainer');
+            const actionHeader = document.getElementById('ariqLedgerActionHeader');
+            const toggleBtn = document.getElementById('adminLedgerToggleBtn');
+            const badge = document.getElementById('adminMonthlySpendBadge');
+            if (badge) badge.textContent = `Spent This Month: ${calculateMonthlySpend()}`;
+            const isAdmin = currentLoggedInUser && currentLoggedInUser.type === 'admin';
+            const isAriq = isAriqAkibLoggedIn();
+            if (isAdmin) {
+                actionContainer.innerHTML = `<button onclick="openAriqLedgerModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-2 rounded-xl font-bold transition">+ Add Expense Item</button>`;
+                actionHeader.style.display = "";
+            } else {
+                actionContainer.innerHTML = `<span class="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-lg">View-Only</span>`;
+                actionHeader.style.display = "none";
+            }
+            if (ariqFinancialLedger.length === 0) {
+                body.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">No records found in the ledger.</td></tr>`;
+                if (toggleBtn) toggleBtn.classList.add('hidden'); return;
+            }
+            const displayList = showFullAdminLedger ? ariqFinancialLedger : ariqFinancialLedger.slice(0, 10);
+            if (toggleBtn) {
+                if (ariqFinancialLedger.length > 10) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = showFullAdminLedger ? "Show Recent 10" : `Show Full History (${ariqFinancialLedger.length})`;
+                } else toggleBtn.classList.add('hidden');
+            }
+            body.innerHTML = displayList.map((item, idx) => `
+                <tr class="border-b hover:bg-slate-50">
+                    <td class="p-2.5 border-r text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="p-2.5 border-r font-bold text-slate-900">${item.itemName}</td>
+                    <td class="p-2.5 border-r text-slate-600">${item.purpose}</td>
+                    <td class="p-2.5 border-r text-center font-semibold text-slate-700">${item.quantity || 1}</td>
+                    <td class="p-2.5 border-r font-semibold text-indigo-600">${item.cost}/= Taka</td>
+                    <td class="p-2.5 border-r text-slate-500">${item.date}</td>
+                    ${isAdmin ? `<td class="p-2.5 text-center">${isAriq ? `<button onclick="deleteAriqLedgerItem(${item.id})" class="text-red-500 hover:text-red-700 font-bold">Delete</button>` : `<span class="text-slate-400 italic text-[10px]">Locked</span>`}</td>` : ''}
+                </tr>
+            `).join('');
+        }
+
+        function toggleAdminFullLedger() { showFullAdminLedger = !showFullAdminLedger; renderAriqFinancialLedger(); }
+
+        function renderTeacherFinancialLedger() {
+            const body = document.getElementById('teacherFinancialLedgerBody');
+            const toggleBtn = document.getElementById('teacherLedgerToggleBtn');
+            const badge = document.getElementById('teacherMonthlySpendBadge');
+            if (!body) return;
+            if (badge) badge.textContent = `Spent This Month: ${calculateMonthlySpend()}`;
+            if (ariqFinancialLedger.length === 0) {
+                body.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No records found in the ledger.</td></tr>`;
+                if (toggleBtn) toggleBtn.classList.add('hidden'); return;
+            }
+            const displayList = showFullTeacherLedger ? ariqFinancialLedger : ariqFinancialLedger.slice(0, 10);
+            if (toggleBtn) {
+                if (ariqFinancialLedger.length > 10) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = showFullTeacherLedger ? "Show Recent 10" : `Show Full History (${ariqFinancialLedger.length})`;
+                } else toggleBtn.classList.add('hidden');
+            }
+            body.innerHTML = displayList.map((item, idx) => `
+                <tr class="border-b hover:bg-slate-50">
+                    <td class="p-2.5 border-r text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="p-2.5 border-r font-bold text-slate-900">${item.itemName}</td>
+                    <td class="p-2.5 border-r text-slate-600">${item.purpose}</td>
+                    <td class="p-2.5 border-r text-center font-semibold text-slate-700">${item.quantity || 1}</td>
+                    <td class="p-2.5 border-r font-semibold text-indigo-600">${item.cost}/= Taka</td>
+                    <td class="p-2.5 text-slate-500">${item.date}</td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleTeacherFullLedger() { showFullTeacherLedger = !showFullTeacherLedger; renderTeacherFinancialLedger(); }
+
+        function openAriqLedgerModal() {
+            if (!currentLoggedInUser || currentLoggedInUser.type !== 'admin') { alert("Access Denied."); return; }
+            const itemName = prompt("Enter Item / Asset Name:"); if (!itemName) return;
+            const purpose = prompt("Enter Purchase Purpose:"); if (!purpose) return;
+            const quantity = prompt("Enter Quantity:", "1"); if (!quantity) return;
+            const cost = prompt("Enter Total Purchase Cost in Taka:"); if (!cost) return;
+            const timeObj = fetchInternetTime();
+            const dateInput = prompt("Enter Purchase Date (YYYY-MM-DD):", timeObj.raw.split('T')[0]);
+
+            ariqFinancialLedger.unshift({
+                id: Date.now(), itemName: itemName.trim(), purpose: purpose.trim(),
+                quantity: quantity.trim(), cost: cost.trim(), date: dateInput ? dateInput.trim() : timeObj.raw.split('T')[0]
+            });
+            localStorage.setItem('cognition_ariq_financial_ledger', JSON.stringify(ariqFinancialLedger));
+            renderAriqFinancialLedger(); renderTeacherFinancialLedger(); alert("Expense item added successfully!");
+        }
+
+        function deleteAriqLedgerItem(id) {
+            if (!isAriqAkibLoggedIn()) { alert("Access Denied."); return; }
+            if (confirm("Delete this ledger entry?")) {
+                ariqFinancialLedger = ariqFinancialLedger.filter(item => item.id !== id);
+                localStorage.setItem('cognition_ariq_financial_ledger', JSON.stringify(ariqFinancialLedger));
+                renderAriqFinancialLedger(); renderTeacherFinancialLedger();
+            }
+        }
+
+        function renderAdminAuditLogs() {
+            const body = document.getElementById('adminAuditLogBody');
+            const toggleBtn = document.getElementById('adminAuditToggleBtn');
+            const actionHeader = document.getElementById('auditActionHeader');
+            if (!body) return;
+            const isAriq = isAriqAkibLoggedIn();
+            if (actionHeader) actionHeader.style.display = isAriq ? "" : "none";
+            if (adminAuditLogs.length === 0) {
+                body.innerHTML = `<tr><td colspan="${isAriq ? 6 : 5}" class="p-4 text-center text-slate-400">No login audit logs recorded yet.</td></tr>`;
+                if (toggleBtn) toggleBtn.classList.add('hidden'); return;
+            }
+            const displayList = showFullAdminAudit ? adminAuditLogs : adminAuditLogs.slice(0, 10);
+            if (toggleBtn) {
+                if (adminAuditLogs.length > 10) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = showFullAdminAudit ? "Show Recent 10" : `Show Full History (${adminAuditLogs.length})`;
+                } else toggleBtn.classList.add('hidden');
+            }
+            body.innerHTML = displayList.map((log, idx) => `
+                <tr class="border-b hover:bg-slate-50">
+                    <td class="p-2.5 border-r text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="p-2.5 border-r font-bold text-slate-900">${log.name}</td>
+                    <td class="p-2.5 border-r text-slate-600 font-semibold">${log.role}</td>
+                    <td class="p-2.5 border-r font-semibold text-indigo-600">${log.time}</td>
+                    <td class="p-2.5 border-r text-slate-500">${log.action}</td>
+                    ${isAriq ? `<td class="p-2.5 text-center"><button onclick="deleteAuditLogItem(${log.id})" class="text-red-500 hover:text-red-700 font-bold">Delete</button></td>` : ''}
+                </tr>
+            `).join('');
+        }
+
+        function deleteAuditLogItem(id) {
+            if (!isAriqAkibLoggedIn()) { alert("Access Denied."); return; }
+            if (confirm("Delete this log?")) {
+                adminAuditLogs = adminAuditLogs.filter(log => log.id !== id);
+                localStorage.setItem('cognition_admin_audit_logs', JSON.stringify(adminAuditLogs));
+                renderAdminAuditLogs();
+            }
+        }
+
+        function toggleAdminFullAudit() { showFullAdminAudit = !showFullAdminAudit; renderAdminAuditLogs(); }
+
+        function adminSaveStudent(e) {
+            e.preventDefault();
+            const editIndex = document.getElementById('adm-editIndex').value;
+            const assignedId = editIndex !== "" ? students[editIndex].idNumber : generateUniqueStudentId();
+            const data = {
+                id: editIndex !== "" ? students[editIndex].id : Date.now(),
+                fullName: document.getElementById('adm-fullName').value,
+                fathersName: document.getElementById('adm-fathersName').value,
+                mothersName: document.getElementById('adm-mothersName').value,
+                rollNumber: document.getElementById('adm-rollNumber').value,
+                idNumber: assignedId,
+                gender: document.getElementById('adm-gender').value,
+                classNum: document.getElementById('adm-classNum').value,
+                subject: document.getElementById('adm-subject').value,
+                schoolName: document.getElementById('adm-schoolName').value,
+                personalNumber: document.getElementById('adm-personalNumber').value,
+                parentsNumber: document.getElementById('adm-parentsNumber').value,
+                monthlyFee: document.getElementById('adm-monthlyFee').value,
+                currentAddress: document.getElementById('adm-currentAddress').value,
+                photo: document.getElementById('adm-photo').value || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+                marks: editIndex !== "" ? students[editIndex].marks : { "Bangla 1st": "80", "Bangla 2nd": "75", "English 1st": "82", "English 2nd": "78", "Mathematics": "88", "Science": "85", "B.G.S.": "80", "I.C.T.": "90" },
+                payments: editIndex !== "" ? students[editIndex].payments : { "2026": { "January": "Cleared", "February": "Cleared", "March": "Cleared", "April": "Cleared", "May": "Cleared", "June": "Cleared", "July": "Cleared", "August": "Not Cleared", "September": "No Data", "October": "No Data", "November": "No Data", "December": "No Data" } },
+                attendance: editIndex !== "" ? students[editIndex].attendance : {}
+            };
+            if (editIndex !== "") { students[editIndex] = data; alert("Student updated successfully!"); }
+            else { students.push(data); alert(`Student added successfully with ID: ${assignedId}`); }
+            resetStudentForm(); saveAppData();
+        }
+
+        function editStudent(index) {
+            const s = students[index];
+            document.getElementById('adm-editIndex').value = index;
+            document.getElementById('adm-fullName').value = s.fullName;
+            document.getElementById('adm-fathersName').value = s.fathersName;
+            document.getElementById('adm-mothersName').value = s.mothersName;
+            document.getElementById('adm-rollNumber').value = s.rollNumber;
+            document.getElementById('adm-gender').value = s.gender;
+            document.getElementById('adm-classNum').value = s.classNum;
+            document.getElementById('adm-subject').value = s.subject;
+            document.getElementById('adm-schoolName').value = s.schoolName;
+            document.getElementById('adm-personalNumber').value = s.personalNumber;
+            document.getElementById('adm-parentsNumber').value = s.parentsNumber;
+            document.getElementById('adm-monthlyFee').value = s.monthlyFee;
+            document.getElementById('adm-currentAddress').value = s.currentAddress;
+            document.getElementById('adm-photo').value = s.photo;
+            document.getElementById('studentFormTitle').textContent = "Edit Student Profile";
+            document.getElementById('studentSubmitBtn').textContent = "Update Student Record";
+            switchAdminSection('sec-student-info');
+        }
+
+        function resetStudentForm() {
+            document.getElementById('adm-editIndex').value = "";
+            document.getElementById('studentFormTitle').textContent = "Add New Student Profile";
+            document.getElementById('studentSubmitBtn').textContent = "Save Student Record";
+            document.querySelector('#sec-student-info form').reset();
+        }
+
+        function adminDeleteStudent(id) {
+            if (confirm("Delete this student profile?")) { students = students.filter(s => s.id !== id); saveAppData(); }
+        }
+
+        function adminSaveTeacher(e) {
+            e.preventDefault();
+            const editIndex = document.getElementById('adm-tIndex').value;
+            const assignedTeacherId = editIndex !== "" ? teachers[editIndex].teacherId : generateUniqueTeacherId();
+            const classesVal = document.getElementById('adm-tClasses').value || "None";
+            const data = {
+                id: editIndex !== "" ? teachers[editIndex].id : Date.now(),
+                name: document.getElementById('adm-tName').value,
+                teacherId: assignedTeacherId,
+                subjects: document.getElementById('adm-tSubjects').value,
+                classes: classesVal,
+                college: document.getElementById('adm-tCollege').value,
+                university: document.getElementById('adm-tUniversity').value,
+                personalPhone: document.getElementById('adm-tPersonalPhone').value,
+                emergencyPhone: document.getElementById('adm-tEmergencyPhone').value,
+                address: document.getElementById('adm-tAddress').value,
+                salary: editIndex !== "" ? teachers[editIndex].salary : "20000",
+                photo: document.getElementById('adm-tPhoto').value || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+                payments: editIndex !== "" ? teachers[editIndex].payments : { "2026": { "January": "Cleared", "February": "Cleared", "March": "Cleared", "April": "Cleared", "May": "Cleared", "June": "Cleared", "July": "Cleared", "August": "Not Cleared", "September": "No Data", "October": "No Data", "November": "No Data", "December": "No Data" } },
+                attendance: editIndex !== "" ? teachers[editIndex].attendance : {}
+            };
+            if (editIndex !== "") { teachers[editIndex] = data; alert("Teacher updated successfully!"); }
+            else { teachers.push(data); alert(`Teacher added successfully with ID: ${assignedTeacherId}`); }
+            resetTeacherForm(); saveAppData();
+        }
+
+        function editTeacher(index) {
+            const t = teachers[index];
+            document.getElementById('adm-tIndex').value = index;
+            document.getElementById('adm-tName').value = t.name;
+            document.getElementById('adm-tSubjects').value = t.subjects;
+            setTeacherClassCheckboxes(t.classes);
+            document.getElementById('adm-tCollege').value = t.college;
+            document.getElementById('adm-tUniversity').value = t.university;
+            document.getElementById('adm-tPersonalPhone').value = t.personalPhone;
+            document.getElementById('adm-tEmergencyPhone').value = t.emergencyPhone;
+            document.getElementById('adm-tAddress').value = t.address;
+            document.getElementById('adm-tPhoto').value = t.photo;
+            document.getElementById('teacherFormTitle').textContent = "Edit Teacher Profile";
+            document.getElementById('teacherSubmitBtn').textContent = "Update Teacher Record";
+            switchAdminSection('sec-teacher-info');
+        }
+
+        function resetTeacherForm() {
+            document.getElementById('adm-tIndex').value = "";
+            document.getElementById('teacherFormTitle').textContent = "Add Teacher Profile";
+            document.getElementById('teacherSubmitBtn').textContent = "Save Teacher Record";
+            document.querySelector('#sec-teacher-info form').reset();
+            setTeacherClassCheckboxes("None");
+        }
+
+        function adminDeleteTeacher(id) {
+            if (confirm("Delete this teacher record?")) { teachers = teachers.filter(t => t.id !== id); saveAppData(); }
+        }
+
+        function renderAdminData() {
+            const sSearch = document.getElementById('adminStudentSearch').value.toLowerCase();
+            const tSearch = document.getElementById('adminTeacherSearch').value.toLowerCase();
+            const acadSearch = (document.getElementById('adminStudentAcadSearch')?.value || "").toLowerCase();
+            const finSearch = (document.getElementById('adminTeacherFinSearch')?.value || "").toLowerCase();
+
+            document.getElementById('adminStudentListContainer').innerHTML = students.filter(s => s.fullName.toLowerCase().includes(sSearch) || s.idNumber.toLowerCase().includes(sSearch)).map((s) => {
+                const originalIndex = students.findIndex(item => item.id === s.id);
+                return `
+                    <div class="flex justify-between items-center p-3 border rounded-xl bg-slate-50 text-sm">
+                        <div><span class="font-bold text-slate-900">${s.fullName}</span> <span class="text-xs text-slate-500">(Class ${s.classNum} | ID: ${s.idNumber})</span></div>
+                        <div class="space-x-2"><button onclick="editStudent(${originalIndex})" class="text-indigo-600 font-bold hover:underline text-xs">Edit</button><button onclick="adminDeleteStudent(${s.id})" class="text-red-500 font-bold hover:underline text-xs">Delete</button></div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('adminTeacherListContainer').innerHTML = teachers.filter(t => t.name.toLowerCase().includes(tSearch) || t.teacherId.toLowerCase().includes(tSearch)).map((t) => {
+                const originalIndex = teachers.findIndex(item => item.id === t.id);
+                return `
+                    <div class="flex justify-between items-center p-3 border rounded-xl bg-slate-50 text-sm">
+                        <div class="flex items-center space-x-3"><img src="${t.photo}" class="profile-photo w-8 h-8 rounded-full object-cover"><span class="font-bold text-slate-900">${t.name} <span class="text-xs font-normal text-slate-500">(${t.teacherId})</span></span></div>
+                        <div class="space-x-2"><button onclick="editTeacher(${originalIndex})" class="text-indigo-600 font-bold hover:underline text-xs">Edit</button><button onclick="adminDeleteTeacher(${t.id})" class="text-red-500 font-bold hover:underline text-xs">Delete</button></div>
+                    </div>
+                `;
+            }).join('');
+
+            const acadListEl = document.getElementById('adminStudentAcadListPreview');
+            if (acadListEl) {
+                acadListEl.innerHTML = students.filter(s => s.fullName.toLowerCase().includes(acadSearch) || s.idNumber.toLowerCase().includes(acadSearch)).map(s => `
+                    <div onclick="selectStudentForEdit(${s.id})" class="p-3 border rounded-xl hover:bg-indigo-50 cursor-pointer flex justify-between items-center bg-white ${selectedStudentAcadId === s.id ? 'border-indigo-600 ring-2 ring-indigo-100' : ''}">
+                        <div class="flex items-center space-x-3">
+                            <img src="${s.photo}" class="profile-photo w-10 h-10 rounded-full object-cover border">
+                            <div><div class="font-bold text-slate-900 text-sm">${s.fullName}</div><div class="text-xs text-slate-500">Class ${s.classNum} | ID: ${s.idNumber}</div></div>
+                        </div>
+                        <span class="text-indigo-600 font-bold text-xs">Select & Edit &rarr;</span>
+                    </div>
+                `).join('');
+            }
+
+            const finListEl = document.getElementById('adminTeacherFinListPreview');
+            if (finListEl) {
+                finListEl.innerHTML = teachers.filter(t => t.name.toLowerCase().includes(finSearch) || t.teacherId.toLowerCase().includes(finSearch)).map(t => `
+                    <div onclick="selectTeacherForEdit(${t.id})" class="p-3 border rounded-xl hover:bg-indigo-50 cursor-pointer flex justify-between items-center bg-white ${selectedTeacherFinId === t.id ? 'border-indigo-600 ring-2 ring-indigo-100' : ''}">
+                        <div class="flex items-center space-x-3">
+                            <img src="${t.photo}" class="profile-photo w-10 h-10 rounded-full object-cover border">
+                            <div><div class="font-bold text-slate-900 text-sm">${t.name}</div><div class="text-xs text-slate-500">ID: ${t.teacherId}</div></div>
+                        </div>
+                        <span class="text-indigo-600 font-bold text-xs">Select & Edit &rarr;</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function selectStudentForEdit(id) {
+            selectedStudentAcadId = id;
+            renderAdminData();
+            const s = students.find(item => item.id === id);
+            const panel = document.getElementById('activeStudentEditPanel');
+            if (!s || !panel) return;
+            panel.classList.remove('hidden');
+            const defaultSubjects = ["Bangla 1st", "Bangla 2nd", "English 1st", "English 2nd", "Mathematics", "Science", "B.G.S.", "I.C.T."];
+            const currentYear = document.getElementById('adminStudentPayYear')?.value || "2026";
+            const currentMonthAtt = document.getElementById('adminStudentAttMonth')?.value || "August";
+            const currentYearAtt = document.getElementById('adminStudentAttYear')?.value || "2026";
+            const attKey = `${currentMonthAtt} ${currentYearAtt}`;
+            const studentAttDays = s.attendance && s.attendance[attKey] ? (s.attendance[attKey].days || s.attendance[attKey]) : {};
+            const totalDays = getDaysInMonth(currentMonthAtt, Number(currentYearAtt));
+
+            panel.innerHTML = `
+                <div class="bg-indigo-50/50 p-6 rounded-2xl border border-indigo-200 space-y-6">
+                    <div class="flex justify-between items-center border-b pb-3">
+                        <h4 class="font-black text-slate-900 text-base">Comprehensive Management for: <span class="text-indigo-600">${s.fullName} (${s.idNumber})</span></h4>
+                        <button onclick="saveAllStudentEdits(${s.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-xl text-xs shadow">Save All Changes</button>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h5 class="font-bold text-xs text-slate-900 uppercase">Monthly Fee Status Manager</h5>
+                            <select id="adminStudentPayYear" onchange="selectStudentForEdit(${s.id})" class="border p-1 rounded text-xs bg-slate-50">
+                                ${yearsList.map(y => `<option value="${y}" ${y == currentYear ? 'selected' : ''}>Year ${y}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            ${monthsList.map(m => {
+                                const status = s.payments && s.payments[currentYear] && s.payments[currentYear][m] ? s.payments[currentYear][m] : 'No Data';
+                                return `
+                                    <div class="p-2 border rounded-lg bg-slate-50 space-y-1">
+                                        <div class="font-bold text-slate-700">${m}</div>
+                                        <select id="pay_st_${m}" class="w-full border p-1 rounded text-xs font-semibold ${status === 'Cleared' ? 'text-emerald-600' : (status === 'Not Cleared' ? 'text-red-600' : 'text-slate-400')}">
+                                            <option value="Cleared" ${status === 'Cleared' ? 'selected' : ''}>Cleared</option>
+                                            <option value="Not Cleared" ${status === 'Not Cleared' ? 'selected' : ''}>Not Cleared</option>
+                                            <option value="No Data" ${status === 'No Data' ? 'selected' : ''}>No Data</option>
+                                        </select>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="pt-2 flex items-center gap-3">
+                            <label class="font-bold text-xs text-slate-700">Monthly Fee Rate (Taka):</label>
+                            <input type="number" id="editStudentFeeInput" value="${s.monthlyFee || 500}" class="border p-1.5 rounded-lg w-32 text-xs">
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border space-y-3">
+                        <h5 class="font-bold text-xs text-slate-900 uppercase">Terminal Exam Subject Marks Manager</h5>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                            ${defaultSubjects.map(sub => `
+                                <div class="space-y-1">
+                                    <label class="font-semibold text-slate-600 block">${sub}</label>
+                                    <input type="number" id="mark_sub_${sub.replace(/\s+/g, '_')}" value="${s.marks && s.marks[sub] !== undefined ? s.marks[sub] : ''}" class="border p-2 rounded-lg w-full text-xs" placeholder="Mark">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h5 class="font-bold text-xs text-slate-900 uppercase">Daily Attendance Manager</h5>
+                            <div class="flex gap-2 text-xs">
+                                <select id="adminStudentAttMonth" onchange="selectStudentForEdit(${s.id})" class="border p-1 rounded bg-slate-50">
+                                    ${monthsList.map(m => `<option value="${m}" ${m == currentMonthAtt ? 'selected' : ''}>${m}</option>`).join('')}
+                                </select>
+                                <select id="adminStudentAttYear" onchange="selectStudentForEdit(${s.id})" class="border p-1 rounded bg-slate-50">
+                                    ${yearsList.map(y => `<option value="${y}" ${y == currentYearAtt ? 'selected' : ''}>${y}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 sm:grid-cols-10 gap-2 text-xs">
+                            ${Array.from({length: totalDays}, (_, i) => i + 1).map(day => {
+                                const dayStatus = studentAttDays[day] || 'No Data';
+                                return `
+                                    <div class="border p-1.5 rounded text-center space-y-1 bg-slate-50">
+                                        <div class="font-bold text-[10px] text-slate-600">Day ${day}</div>
+                                        <select id="att_st_day_${day}" class="w-full border p-1 rounded text-[10px] font-bold ${dayStatus === 'Present' ? 'text-emerald-600' : (dayStatus === 'Absent' ? 'text-blue-600' : (dayStatus === 'Day Off' ? 'text-red-600' : 'text-slate-400'))}">
+                                            <option value="No Data" ${dayStatus === 'No Data' ? 'selected' : ''}>None</option>
+                                            <option value="Present" ${dayStatus === 'Present' ? 'selected' : ''}>Present</option>
+                                            <option value="Absent" ${dayStatus === 'Absent' ? 'selected' : ''}>Absent</option>
+                                            <option value="Day Off" ${dayStatus === 'Day Off' ? 'selected' : ''}>Day Off</option>
+                                        </select>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveAllStudentEdits(id) {
+            const s = students.find(item => item.id === id);
+            if (!s) return;
+            const feeVal = document.getElementById('editStudentFeeInput').value;
+            if (feeVal) s.monthlyFee = Number(feeVal);
+
+            const currentYear = document.getElementById('adminStudentPayYear').value;
+            if (!s.payments) s.payments = {};
+            if (!s.payments[currentYear]) s.payments[currentYear] = {};
+            monthsList.forEach(m => {
+                const el = document.getElementById(`pay_st_${m}`);
+                if (el) s.payments[currentYear][m] = el.value;
+            });
+
+            const defaultSubjects = ["Bangla 1st", "Bangla 2nd", "English 1st", "English 2nd", "Mathematics", "Science", "B.G.S.", "I.C.T."];
+            if (!s.marks) s.marks = {};
+            defaultSubjects.forEach(sub => {
+                const el = document.getElementById(`mark_sub_${sub.replace(/\s+/g, '_')}`);
+                if (el) s.marks[sub] = el.value;
+            });
+
+            const currentMonthAtt = document.getElementById('adminStudentAttMonth').value;
+            const currentYearAtt = document.getElementById('adminStudentAttYear').value;
+            const attKey = `${currentMonthAtt} ${currentYearAtt}`;
+            const totalDays = getDaysInMonth(currentMonthAtt, Number(currentYearAtt));
+            if (!s.attendance) s.attendance = {};
+            
+            const daysMap = {};
+            for (let day = 1; day <= totalDays; day++) {
+                const el = document.getElementById(`att_st_day_${day}`);
+                if (el) daysMap[day] = el.value;
+            }
+            s.attendance[attKey] = { days: daysMap };
+
+            saveAppData();
+            alert("All student academic, fee, and attendance records updated successfully!");
+            selectStudentForEdit(id);
+        }
+
+        function selectTeacherForEdit(id) {
+            selectedTeacherFinId = id;
+            renderAdminData();
+            const t = teachers.find(item => item.id === id);
+            const panel = document.getElementById('activeTeacherEditPanel');
+            if (!t || !panel) return;
+            panel.classList.remove('hidden');
+            const currentYear = document.getElementById('adminTeacherPayYear')?.value || "2026";
+            const currentMonthAtt = document.getElementById('adminTeacherAttMonth')?.value || "August";
+            const currentYearAtt = document.getElementById('adminTeacherAttYear')?.value || "2026";
+            const attKey = `${currentMonthAtt} ${currentYearAtt}`;
+            const teacherAttDays = t.attendance && t.attendance[attKey] ? (t.attendance[attKey].days || t.attendance[attKey]) : {};
+            const totalDays = getDaysInMonth(currentMonthAtt, Number(currentYearAtt));
+
+            panel.innerHTML = `
+                <div class="bg-indigo-50/50 p-6 rounded-2xl border border-indigo-200 space-y-6">
+                    <div class="flex justify-between items-center border-b pb-3">
+                        <h4 class="font-black text-slate-900 text-base">Comprehensive Management for: <span class="text-indigo-600">${t.name} (${t.teacherId})</span></h4>
+                        <button onclick="saveAllTeacherEdits(${t.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-xl text-xs shadow">Save All Changes</button>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h5 class="font-bold text-xs text-slate-900 uppercase">Monthly Salary Clearance Manager</h5>
+                            <select id="adminTeacherPayYear" onchange="selectTeacherForEdit(${t.id})" class="border p-1 rounded text-xs bg-slate-50">
+                                ${yearsList.map(y => `<option value="${y}" ${y == currentYear ? 'selected' : ''}>Year ${y}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            ${monthsList.map(m => {
+                                const status = t.payments && t.payments[currentYear] && t.payments[currentYear][m] ? t.payments[currentYear][m] : 'No Data';
+                                return `
+                                    <div class="p-2 border rounded-lg bg-slate-50 space-y-1">
+                                        <div class="font-bold text-slate-700">${m}</div>
+                                        <select id="pay_tr_${m}" class="w-full border p-1 rounded text-xs font-semibold ${status === 'Cleared' ? 'text-emerald-600' : (status === 'Not Cleared' ? 'text-red-600' : 'text-slate-400')}">
+                                            <option value="Cleared" ${status === 'Cleared' ? 'selected' : ''}>Cleared</option>
+                                            <option value="Not Cleared" ${status === 'Not Cleared' ? 'selected' : ''}>Not Cleared</option>
+                                            <option value="No Data" ${status === 'No Data' ? 'selected' : ''}>No Data</option>
+                                        </select>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="pt-2 flex items-center gap-3">
+                            <label class="font-bold text-xs text-slate-700">Monthly Salary Rate (Taka):</label>
+                            <input type="number" id="editTeacherSalaryInput" value="${t.salary || 20000}" class="border p-1.5 rounded-lg w-32 text-xs">
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h5 class="font-bold text-xs text-slate-900 uppercase">Daily Attendance Manager</h5>
+                            <div class="flex gap-2 text-xs">
+                                <select id="adminTeacherAttMonth" onchange="selectTeacherForEdit(${t.id})" class="border p-1 rounded bg-slate-50">
+                                    ${monthsList.map(m => `<option value="${m}" ${m == currentMonthAtt ? 'selected' : ''}>${m}</option>`).join('')}
+                                </select>
+                                <select id="adminTeacherAttYear" onchange="selectTeacherForEdit(${t.id})" class="border p-1 rounded bg-slate-50">
+                                    ${yearsList.map(y => `<option value="${y}" ${y == currentYearAtt ? 'selected' : ''}>${y}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 sm:grid-cols-10 gap-2 text-xs">
+                            ${Array.from({length: totalDays}, (_, i) => i + 1).map(day => {
+                                const dayStatus = teacherAttDays[day] || 'No Data';
+                                return `
+                                    <div class="border p-1.5 rounded text-center space-y-1 bg-slate-50">
+                                        <div class="font-bold text-[10px] text-slate-600">Day ${day}</div>
+                                        <select id="att_tr_day_${day}" class="w-full border p-1 rounded text-[10px] font-bold ${dayStatus === 'Present' ? 'text-emerald-600' : (dayStatus === 'Absent' ? 'text-blue-600' : (dayStatus === 'Day Off' ? 'text-red-600' : 'text-slate-400'))}">
+                                            <option value="No Data" ${dayStatus === 'No Data' ? 'selected' : ''}>None</option>
+                                            <option value="Present" ${dayStatus === 'Present' ? 'selected' : ''}>Present</option>
+                                            <option value="Absent" ${dayStatus === 'Absent' ? 'selected' : ''}>Absent</option>
+                                            <option value="Day Off" ${dayStatus === 'Day Off' ? 'selected' : ''}>Day Off</option>
+                                        </select>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveAllTeacherEdits(id) {
+            const t = teachers.find(item => item.id === id);
+            if (!t) return;
+            const salVal = document.getElementById('editTeacherSalaryInput').value;
+            if (salVal) t.salary = salVal;
+
+            const currentYear = document.getElementById('adminTeacherPayYear').value;
+            if (!t.payments) t.payments = {};
+            if (!t.payments[currentYear]) t.payments[currentYear] = {};
+            monthsList.forEach(m => {
+                const el = document.getElementById(`pay_tr_${m}`);
+                if (el) t.payments[currentYear][m] = el.value;
+            });
+
+            const currentMonthAtt = document.getElementById('adminTeacherAttMonth').value;
+            const currentYearAtt = document.getElementById('adminTeacherAttYear').value;
+            const attKey = `${currentMonthAtt} ${currentYearAtt}`;
+            const totalDays = getDaysInMonth(currentMonthAtt, Number(currentYearAtt));
+            if (!t.attendance) t.attendance = {};
+            
+            const daysMap = {};
+            for (let day = 1; day <= totalDays; day++) {
+                const el = document.getElementById(`att_tr_day_${day}`);
+                if (el) daysMap[day] = el.value;
+            }
+            t.attendance[attKey] = { days: daysMap };
+
+            saveAppData();
+            alert("All teacher salary, payment clearance, and attendance records updated successfully!");
+            selectTeacherForEdit(id);
+        }
+    </script>
+
+    <!-- SECURED FIREBASE SYNC MODULE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAInwG6rl0pD1jSRhIar2c_xYzXgJ0i1us",
+            authDomain: "cognition-portal.firebaseapp.com",
+            projectId: "cognition-portal",
+            storageBucket: "cognition-portal.firebasestorage.app",
+            messagingSenderId: "517647539020",
+            appId: "1:517647539020:web:7154580d2930d873984de9",
+            measurementId: "G-0C4HCGNWP6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const appDataRef = doc(db, "cognitionAppData", "shared");
+        let syncTimer;
+
+        async function saveCloudData() {
+            try {
+                const rawData = window.getCognitionCloudData();
+                const sanitizedRoutines = {};
+                if (rawData.classRoutines) {
+                    for (let classKey in rawData.classRoutines) {
+                        const routine = rawData.classRoutines[classKey];
+                        sanitizedRoutines[classKey] = {
+                            headers: routine.headers || [],
+                            rows: (routine.rows || []).map(row => Object.assign({}, row))
+                        };
+                    }
+                }
+
+                await setDoc(appDataRef, {
+                    ...rawData,
+                    classRoutines: sanitizedRoutines,
+                    schemaVersion: 1,
+                    updatedAt: serverTimestamp()
+                });
+            } catch (error) {
+                console.error("Firebase save failed. Check Firestore security rules.", error);
+            }
+        }
+
+        window.queueCognitionCloudSync = function() {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(saveCloudData, 500);
+        };
+
+        async function startCloudSync() {
+            try {
+                const initialSnapshot = await getDoc(appDataRef);
+                if (initialSnapshot.exists()) {
+                    window.applyCognitionCloudData(initialSnapshot.data());
+                } else {
+                    await saveCloudData();
+                }
+
+                cloudSyncReady = true;
+                if (forceCognitionMainLogoMigration) window.queueCognitionCloudSync();
+                onSnapshot(appDataRef, (snapshot) => {
+                    if (snapshot.exists()) window.applyCognitionCloudData(snapshot.data());
+                }, (error) => {
+                    console.error("Firebase live updates unavailable.", error);
+                });
+            } catch (error) {
+                console.error("Firebase connection failed. Using local storage fallback.", error);
+            }
+        }
+
+        startCloudSync();
+    </script>
+</body>
+</html>
