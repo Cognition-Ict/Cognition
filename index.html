@@ -846,7 +846,7 @@
         for (let c = 1; c <= 10; c++) {
             if (!classRoutines[c]) {
                 classRoutines[c] = {
-                    headers: ["Time", "10:00\n10:40", "10:40\n11:20", "11:20\n12:00", "12:00\n12:40", "12:40\n01:20", "01:20\n02:00", "02:00\n02:40"],
+                    headers: ["Date and Time", "10:00\n10:40", "10:40\n11:20", "11:20\n12:00", "12:00\n12:40", "12:40\n01:20", "01:20\n02:00", "02:00\n02:40"],
                     rows: [
                         ["Saturday", "Math", "English", "Science", "Bangla", "ICT", "BGS", "Religion"],
                         ["Sunday", "English", "Math", "Bangla", "Science", "BGS", "ICT", "Arts"],
@@ -1829,7 +1829,7 @@
                 if (idx === 0) {
                     html += `<th class="p-2.5 border-r border-slate-300 bg-sky-200 text-center relative w-28">
                         <div class="absolute inset-0 flex items-center justify-center font-semibold text-[11px] text-slate-700">Time</div>
-                        <div class="absolute inset-0 flex items-end justify-start pb-1 pl-2 font-semibold text-[11px] text-slate-700">Day</div>
+                        <div class="absolute inset-0 flex items-end justify-start pb-1 pl-2 font-semibold text-[11px] text-slate-700">Date and Time</div>
                         <svg class="w-full h-full text-slate-300 absolute inset-0 pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="0" x2="100" y2="100" stroke="currentColor" stroke-width="1.5"/></svg>
                     </th>`;
                 } else {
