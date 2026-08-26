@@ -221,7 +221,6 @@
                                     <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r w-1/3 text-slate-600">Full Name</td><td class="p-3 text-slate-900 font-bold" id="p-fullName"></td></tr>
                                     <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Father's Name</td><td class="p-3 text-slate-800" id="p-fathersName"></td></tr>
                                     <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Mother's Name</td><td class="p-3 text-slate-800" id="p-mothersName"></td></tr>
-                                    <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Roll Number</td><td class="p-3 text-slate-800" id="p-rollNumber"></td></tr>
                                     <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">ID Number</td><td class="p-3 text-indigo-600 font-black" id="p-idNumber"></td></tr>
                                     <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Class & Gender</td><td class="p-3 text-slate-800" id="p-class"></td></tr>
                                     <tr class="border-b"><td class="p-3 font-semibold bg-slate-50 border-r text-slate-600">Subject</td><td class="p-3 text-slate-800" id="p-subject"></td></tr>
@@ -507,7 +506,6 @@
                                 <input type="text" id="adm-fullName" placeholder="Full Name" required class="border p-2.5 rounded-xl">
                                 <input type="text" id="adm-fathersName" placeholder="Father's Name" required class="border p-2.5 rounded-xl">
                                 <input type="text" id="adm-mothersName" placeholder="Mother's Name" required class="border p-2.5 rounded-xl">
-                                <input type="text" id="adm-rollNumber" placeholder="Roll Number" required class="border p-2.5 rounded-xl">
                                 <select id="adm-gender" required class="border p-2.5 rounded-xl bg-white"><option value="Boy">Boy</option><option value="Girl">Girl</option></select>
                                 <select id="adm-classNum" required class="border p-2.5 rounded-xl bg-white">
                                     <option value="" disabled selected>Select Class (1 - 10)</option>
@@ -516,11 +514,11 @@
                                 </select>
                                 <input type="text" id="adm-subject" placeholder="Subject (e.g. Science)" required class="border p-2.5 rounded-xl">
                                 <input type="text" id="adm-schoolName" placeholder="School Name" required class="border p-2.5 rounded-xl">
-                                <input type="text" id="adm-personalNumber" placeholder="Personal Phone" class="border p-2.5 rounded-xl">
+                                <input type="text" id="adm-personalNumber" placeholder="Personal Phone (Optional)" class="border p-2.5 rounded-xl">
                                 <input type="text" id="adm-parentsNumber" placeholder="Parents Phone" required class="border p-2.5 rounded-xl">
                                 <input type="number" id="adm-monthlyFee" placeholder="Monthly Fee (Taka)" required class="border p-2.5 rounded-xl">
                                 <input type="url" id="adm-photo" placeholder="Student Photo URL" class="border p-2.5 rounded-xl">
-                                <input type="text" id="adm-currentAddress" placeholder="Current Address (e.g., Savar, Dhaka)" required class="border p-2.5 rounded-xl md:col-span-2">
+                                <input type="text" id="adm-currentAddress" placeholder="Current Address (Optional)" class="border p-2.5 rounded-xl md:col-span-2">
                                 <div class="md:col-span-2 flex gap-2 pt-2">
                                     <button type="submit" id="studentSubmitBtn" class="bg-indigo-600 text-white font-bold py-2.5 px-6 rounded-xl hover:bg-indigo-700 flex-grow text-sm shadow">Save Student Record</button>
                                     <button type="button" onclick="resetStudentForm()" class="bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl hover:bg-slate-300 text-sm">Cancel</button>
@@ -894,7 +892,7 @@
         let students = JSON.parse(localStorage.getItem('cognition_students_v6')) || [
             {
                 id: 1, fullName: "Tanvir Ahmed", fathersName: "Abdul Karim", mothersName: "Ayesha Begum",
-                rollNumber: "101", idNumber: "ST26849201", gender: "Boy", classNum: "10", subject: "Science",
+                idNumber: "ST26849201", gender: "Boy", classNum: "10", subject: "Science",
                 schoolName: "Savar Model High School", personalNumber: "+880 1522-334455", parentsNumber: "+880 1711-223344",
                 currentAddress: "Savar, Dhaka", monthlyFee: 500, photo: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150",
                 marks: { "Bangla 1st": "85", "Bangla 2nd": "80", "English 1st": "88", "English 2nd": "82", "Mathematics": "95", "Science": "90", "B.G.S.": "88", "I.C.T.": "92" },
@@ -1800,7 +1798,6 @@
             document.getElementById('p-fullName').textContent = s.fullName;
             document.getElementById('p-fathersName').textContent = s.fathersName;
             document.getElementById('p-mothersName').textContent = s.mothersName;
-            document.getElementById('p-rollNumber').textContent = s.rollNumber;
             document.getElementById('p-idNumber').textContent = s.idNumber;
             document.getElementById('p-class').textContent = `Class ${s.classNum} (${s.gender})`;
             document.getElementById('p-subject').textContent = s.subject;
@@ -2246,7 +2243,6 @@
                 fullName: document.getElementById('adm-fullName').value,
                 fathersName: document.getElementById('adm-fathersName').value,
                 mothersName: document.getElementById('adm-mothersName').value,
-                rollNumber: document.getElementById('adm-rollNumber').value,
                 idNumber: assignedId,
                 gender: document.getElementById('adm-gender').value,
                 classNum: document.getElementById('adm-classNum').value,
@@ -2272,7 +2268,6 @@
             document.getElementById('adm-fullName').value = s.fullName;
             document.getElementById('adm-fathersName').value = s.fathersName;
             document.getElementById('adm-mothersName').value = s.mothersName;
-            document.getElementById('adm-rollNumber').value = s.rollNumber;
             document.getElementById('adm-gender').value = s.gender;
             document.getElementById('adm-classNum').value = s.classNum;
             document.getElementById('adm-subject').value = s.subject;
